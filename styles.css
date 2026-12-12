@@ -43,6 +43,23 @@
   color: var(--deck-muted);
 }
 
+.slidev-layout .subtitle {
+  margin-top: 0.75rem;
+  font-size: 1.4rem;
+  font-weight: 300;
+}
+
+/* One-sentence takeaway at the end of a content slide. */
+.slidev-layout .takeaway {
+  margin-top: 1.5rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--deck-accent);
+}
+
+.slidev-layout .takeaway p {
+  margin: 0;
+}
+
 .k8s-map-slide h1 {
   margin-bottom: 0.75rem;
 }

@@ -16,9 +16,9 @@ transition: slide-left
 
 # Kubernetes Security
 
-<div style="margin-top: -2rem">
+<div class="subtitle">
 
-A lecture
+Attack surface, controls and trade-offs
 
 </div>
 
@@ -35,12 +35,18 @@ layout: default
 
 # The Shopify incident (2018)
 
-A bug bounty found a server-side request forgery in an exchange feature.
+A bug bounty report found a server-side request forgery (SSRF) in Shopify Exchange.
 
-- The feature fetches a URL for the user
-- The server can reach internal addresses
-- One request lands on the cloud metadata service
-- The metadata service hands out node credentials
+1. A screenshot feature fetches a URL on behalf of the user
+2. The server can reach internal addresses
+3. One request lands on the cloud metadata service
+4. The metadata service hands out node credentials
+
+<div class="takeaway">
+
+No single mistake was dramatic. ==The chain was.==
+
+</div>
 
 ::note::
 HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
@@ -53,7 +59,11 @@ layout: default
 
 <AttackChain />
 
-Each step is a common failure. ==Together they led to cluster access.==
+<div class="takeaway">
+
+Each step is a common failure. ==Together they led to root in every container.==
+
+</div>
 
 ---
 layout: default
@@ -74,11 +84,11 @@ columns: is-6
 
 ::title::
 
-# From one incident to the whole surface
+# Scope of this lecture
 
 ::left::
 
-On the map today:
+## Covered today
 
 - Control plane and API
 - Access management
@@ -92,16 +102,16 @@ On the map today:
 
 ::right::
 
-<div class='small'>
-
-Deliberately out of scope as a deep dive:
+## Mentioned only
 
 - Host / OS internals: boot, TPM, TEE
 - Encryption in use
 - High availability
 - A full BSI / NIS2 / DORA audit
 
-We mention them where they change the security model.
+<div class="small">
+
+These come up only where they change the security model.
 
 </div>
 
@@ -123,17 +133,19 @@ One developer, several teams, or external tenants?
 
 Customer data, regulation, availability, money?
 
-<br>
+<div class="takeaway">
 
 The same cluster can require ==different controls== depending on context.
+
+</div>
 
 ---
 layout: default
 ---
 
-# Example scenario: Lieferfix
+# Running example: Lieferfix
 
-A food-delivery startup that grows through the lecture.
+A fictional food-delivery startup. It grows through the lecture, and each stage adds a new threat.
 
 <TrustTimeline />
 
@@ -145,7 +157,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# A fresh cluster
+# Stage 0 · A fresh cluster
 
 <K8sOverview :active="['access', 'control', 'cross']" />
 
@@ -156,15 +168,15 @@ class: k8s-map-slide
 layout: default
 ---
 
-# Default settings in a fresh cluster
+# Defaults and shortcuts in a fresh cluster
 
-| Default | Why it hurts |
+| Default or shortcut | Why it hurts |
 |---|---|
-| `admin.conf` copied into chat | Long-lived cluster-admin for everyone |
-| Default ServiceAccount token mounted | Free API identity in every pod |
-| NodePort as the front door | Exposed on every node |
+| `admin.conf` shared in chat | Long-lived cluster-admin for everyone |
+| ServiceAccount token mounted in every pod | Free API identity for any process |
+| NodePort as the front door | Open on every node |
 | Flat pod network | Any pod reaches any pod |
-| Secrets are base64 in etcd | `get` / `list` reveals the contents |
+| Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
 | `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
 
 ::note::
@@ -181,19 +193,23 @@ columns: is-6
 
 ::left::
 
-- `clusters`: server and CA
+## Structure
+
+- `clusters`: server URL and CA
 - `users`: credentials
 - `contexts`: cluster + user + namespace
-- With client certificates: ==CN = username, O = groups==
+- Client certificates: ==CN = username, O = groups==
 - The API server trusts what the certificate says
 
 ::right::
 
-- ==No revocation list==: a leaked cert stays valid until expiry or CA rotation
-- kubeadm `admin.conf` is valid for about a year
+## Pitfalls
+
+- ==No revocation==: a leaked cert stays valid until expiry or CA rotation
+- kubeadm certificates are valid for one year
 - `system:masters` ==bypasses RBAC completely==
-- kubeadm 1.29+: `admin.conf` uses `kubeadm:cluster-admins`; `super-admin.conf` uses `system:masters`
-- In practice: everyone gets a copy
+- Since kubeadm 1.29: `admin.conf` → `kubeadm:cluster-admins`, `super-admin.conf` → `system:masters`
+- In practice, everyone gets a copy
 
 ::note::
 No user objects. No password database. Just signed claims.
@@ -205,15 +221,17 @@ layout: default
 # ServiceAccounts and pod tokens
 
 - Every namespace has a `default` ServiceAccount
-- Every pod gets its token mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token`
-- The pod finds the API via `KUBERNETES_SERVICE_HOST` / `PORT`
-- Since 1.24: ==projected tokens==, time-limited, audience-bound, pod-bound
-- Before 1.24: Secret-backed tokens that never expired
+- Every pod gets a token at `/var/run/secrets/kubernetes.io/serviceaccount/token`
+- The pod finds the API via `KUBERNETES_SERVICE_HOST` / `KUBERNETES_SERVICE_PORT`
+- Since 1.22: ==projected tokens== — time-limited, audience-bound, bound to the pod
+- Up to 1.23: Secret-backed tokens that never expired were created automatically
 - The `default` SA has almost no rights — until someone binds rights to it
 
-<br>
+<div class="takeaway">
 
 The risk comes from the ==permissions bound to the token==.
+
+</div>
 
 ---
 layout: two-cols-title
@@ -229,19 +247,18 @@ columns: is-6
 ## Service types
 
 - `ClusterIP`: internal only
-- `NodePort`: a port on ==every== node
+- `NodePort`: a port (30000–32767) on ==every== node
 - `LoadBalancer`: cloud load balancer, often public by default
-
-NodePort is the shortcut that ends up exposing everything.
+- NodePort is the shortcut that ends up exposing everything
 
 ::right::
 
 ## Secrets
 
 - base64 is encoding, ==not encryption==
-- vanilla Kubernetes stores them in plaintext in etcd
+- Stored unencrypted in etcd by default
 - `get` / `list` on Secrets in a namespace reads all of them
-- anyone who can create pods there can mount them
+- Anyone who can create pods there can mount them
 
 ---
 layout: default
@@ -255,7 +272,7 @@ openssl x509 -in admin.crt -text -noout
 kubectl auth can-i --list
 ```
 
-Then from inside a pod:
+From inside a pod:
 
 ```bash
 cat /var/run/secrets/kubernetes.io/serviceaccount/token
@@ -271,7 +288,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Organizing with namespaces
+# Stage 0 · Organizing with namespaces
 
 <K8sOverview :active="['tenancy', 'network', 'runtime', 'admission']" />
 
@@ -293,7 +310,7 @@ columns: is-6
 
 - A name scope
 - An ==attachment point== for RBAC, quotas, Pod Security, NetworkPolicies
-- References to Secrets and ConfigMaps only inside the namespace
+- Secret and ConfigMap references within the namespace only
 - Cleanup via `kubectl delete namespace`
 
 ::right::
@@ -327,17 +344,19 @@ columns: is-6
 
 ::title::
 
-# Typical shortcuts and a namespace escape
+# Shortcuts and a namespace escape
 
 ::left::
 
-The shortcuts are always the same:
+## Common shortcuts
 
 - `cluster-admin` bound to a namespace's `default` SA
 - Helm charts shipping ClusterRoles with `*`
 - Debug pods with `privileged: true`
 
 ::right::
+
+## Escaping the namespace
 
 ```bash
 # shop talks to payment
@@ -359,7 +378,7 @@ layout: default
 
 # What namespaces still do not provide
 
-| Missing door | Where it belongs |
+| Open question | Where it is answered |
 |---|---|
 | Who can enter the namespace? | Access management |
 | Who can reach pods over the network? | Networking |
@@ -367,9 +386,11 @@ layout: default
 | How much can a namespace use? | Quotas |
 | Which rules apply inside it? | Policy as code |
 
-<br>
+<div class="takeaway">
 
-The pod has just talked to the API. Next: what happens to such a request?
+A namespace is a folder, not a wall. Next: what happens when a pod talks to the API?
+
+</div>
 
 ---
 layout: two-cols-title
@@ -386,7 +407,7 @@ columns: is-5
 
 ::right::
 
-- Every request passes three checkpoints: ==who are you, may you, is this OK==
+- Every request passes three checkpoints: ==who are you? may you? is this OK?==
 - Reads stop after authorization
 - Writes continue through admission into etcd
 - After etcd, everything is data until a controller acts
@@ -400,15 +421,15 @@ layout: default
 
 ## Authentication · who are you?
 
-x509 certificate, ServiceAccount token, OIDC, webhook, authenticating proxy. The first success wins. Result: username + groups.
+x509 certificate, ServiceAccount token, OIDC, webhook, authenticating proxy. The first successful authenticator wins. Result: username + groups.
 
 ## Authorization · may you do this?
 
-Node, RBAC, webhook. ==First allow wins.== Nobody allows: 403. Input: user, groups, verb, resource, namespace.
+Node, RBAC, webhook. ==The first allow wins==; if nobody allows: 403. Input: user, groups, verb, resource, namespace.
 
 ## Admission · is this OK?
 
-Mutating admission, then validating admission. Built-ins such as Pod Security, plus Kyverno, Gatekeeper, or ValidatingAdmissionPolicy.
+Mutating admission, then validating admission. Built-ins such as Pod Security, plus Kyverno, Gatekeeper or ValidatingAdmissionPolicy.
 
 ::note::
 Authentication failure is 401. `system:anonymous` exists only if anonymous access is enabled.
@@ -424,16 +445,18 @@ layout: default
 - `kubectl exec` is a CONNECT request, so admission sees it
 - After etcd, controllers and the kubelet act on the stored object
 
-<br>
+<div class="takeaway">
 
 This is why `get` and `list` on Secrets are such sensitive permissions.
+
+</div>
 
 ---
 layout: default
 class: k8s-map-slide
 ---
 
-# Going live
+# Stage 1 · Going live
 
 <K8sOverview :active="['access', 'network', 'control', 'metadata', 'admission']" />
 
@@ -488,9 +511,9 @@ layout: default
 
 - `list` / `watch` on Secrets returns ==contents==, not just names
 - `create pods` → mount any ServiceAccount or Secret in the namespace
-- `pods/exec`, `nodes/proxy`, `serviceaccounts/token`, `impersonate`, `escalate`, `bind`
-- Wildcards: `*` is rarely a good idea
-- Binding to `system:authenticated` is the Sys:All mistake
+- Powerful verbs and subresources: `pods/exec`, `nodes/proxy`, `serviceaccounts/token`, `impersonate`, `escalate`, `bind`
+- Wildcards: `*` also matches resources added in the future
+- Binding to `system:authenticated` means ==anyone with any valid identity== (GKE "Sys:All", 2024)
 - Built-in protection: you cannot grant rights you do not have — unless you have `escalate` or `bind`
 
 ::note::
@@ -511,8 +534,8 @@ columns: is-6
 
 - One controlled entry point with TLS
 - Gateway API splits roles: infrastructure, platform, app team
-- Check ingress-nginx's retirement status
-- IngressNightmare (CVE-2025-1974) as a reminder
+- ingress-nginx was retired in March 2026: plan the migration
+- IngressNightmare (CVE-2025-1974): the controller itself is attack surface
 
 ::right::
 
@@ -531,16 +554,17 @@ layout: default
 # Cloud metadata and node credentials
 
 - `169.254.169.254` hands out node credentials
-- SSRF + metadata is a cloud takeover pattern
-- Shopify 2018, Capital One 2019, SCARLETEEL 2023
+- SSRF + metadata is a recurring cloud takeover pattern: Shopify 2018, Capital One 2019, SCARLETEEL 2023
 - Countermeasures:
   - IMDSv2 with hop limit 1
   - GKE metadata server / cloud workload identity
-  - egress NetworkPolicy — but `hostNetwork` pods bypass it
+  - Egress NetworkPolicy — but `hostNetwork` pods bypass it
 
-<br>
+<div class="takeaway">
 
 The application bug was the entry point. The ==node identity== made it serious.
+
+</div>
 
 ---
 layout: default
@@ -550,7 +574,11 @@ layout: default
 
 <AttackChain :blocked="[1, 2, 3, 4]" />
 
-The SSRF may still exist, but the credentials and token are no longer available.
+<div class="takeaway">
+
+The SSRF may still exist, but the credentials and the token are no longer within reach.
+
+</div>
 
 ::note::
 Identity shortcuts are gone. The shell problem remains.
@@ -560,7 +588,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Assume breach
+# Stage 2 · Assume breach
 
 <K8sOverview :active="['runtime', 'network', 'admission', 'access']" />
 
@@ -602,11 +630,11 @@ securityContext:
 
 ::right::
 
-- Pod level vs. container level
-- Root in the container is UID 0 on the node
+- Set at pod level, override at container level
+- Root in the container is UID 0 on the node (without user namespaces)
 - `readOnlyRootFilesystem` needs an `emptyDir` or similar for writes
 - Drop `ALL`, then add back only what the app truly needs
-- `RuntimeDefault` seccomp is the sane default
+- `RuntimeDefault` seccomp is a sensible baseline
 
 ---
 layout: default
@@ -616,11 +644,11 @@ layout: default
 
 | Field | Why it is dangerous |
 |---|---|
-| `hostPath` | Mount the node filesystem, including the container runtime socket |
-| `hostPID` | See and signal host processes |
-| `hostNetwork` | Bypass network policy and reach metadata directly |
-| `hostIPC` | Share host IPC namespaces |
-| `hostPort` | Bypass ingress and NetworkPolicy |
+| `hostPath` | Mounts the node filesystem, including the container runtime socket |
+| `hostPID` | Sees and signals host processes |
+| `hostNetwork` | Bypasses NetworkPolicy and reaches the metadata API directly |
+| `hostIPC` | Shares the host IPC namespace |
+| `hostPort` | Exposes the pod on the node, past the ingress |
 | `privileged: true` | All capabilities, all devices, no seccomp — effectively root on the node |
 
 ::note::
@@ -659,6 +687,8 @@ columns: is-6
 
 ::left::
 
+## Token hygiene
+
 - `automountServiceAccountToken: false` when the pod does not need the API
 - One ServiceAccount per application
 - Minimal RBAC, no shared `default` SA
@@ -671,7 +701,7 @@ columns: is-6
 - Pod gets its own cloud IAM role: IRSA / EKS Pod Identity, GKE Workload Identity, Azure Workload Identity
 - The ServiceAccount token is an OIDC token
 - The cloud trusts the cluster as an identity provider
-- This is the same identity idea as OIDC for humans
+- Same idea as OIDC for humans, applied to workloads
 
 ---
 layout: default
@@ -681,14 +711,18 @@ layout: default
 
 <AttackChain :blocked="[0, 1, 2, 3, 4, 5]" />
 
+<div class="takeaway">
+
 These controls break the chain. ==They do not make the cluster safe.==
+
+</div>
 
 ---
 layout: default
 class: k8s-map-slide
 ---
 
-# More teams on one platform
+# Stage 3 · More teams on one platform
 
 <K8sOverview :active="['tenancy', 'admission', 'access']" />
 
@@ -707,9 +741,14 @@ layout: default
   - ResourceQuota and LimitRange
   - PSA label
   - Default-deny NetworkPolicy
-- Platform team owns ClusterRoles, CRDs, nodes, and namespaces
-- Namespace admin can still create pods — and thereby reach the node
-- ==A namespace is a tenancy unit for colleagues, not a hard boundary against attackers.==
+- Platform team owns ClusterRoles, CRDs, nodes and namespaces
+- A namespace admin can still create pods — and thereby reach the node
+
+<div class="takeaway">
+
+A namespace is a tenancy unit for ==colleagues==, not a hard boundary against ==attackers==.
+
+</div>
 
 ---
 layout: default
@@ -721,11 +760,13 @@ layout: default
 |---|---|---|
 | Kyverno | Kubernetes YAML policies: validate, mutate, generate, verify images | Easy to read, another controller |
 | Gatekeeper | OPA / Rego constraints | Powerful, steeper learning curve |
-| ValidatingAdmissionPolicy | CEL, built into the API server | No extra component, newer |
+| ValidatingAdmissionPolicy | CEL, built into the API server (GA 1.30) | No extra component, validation only |
 
-<br>
+<div class="takeaway">
 
-Policies can require images from your registry, labels, or a NetworkPolicy in every namespace.
+Typical rules: images only from your registry, required labels, a NetworkPolicy in every namespace.
+
+</div>
 
 ::note::
 Admission checks new requests only. Background scans and reports catch existing resources.
@@ -740,6 +781,8 @@ columns: is-6
 # Team RBAC, quotas and GitOps
 
 ::left::
+
+## Team access
 
 - OIDC group `team-shop` → RoleBinding to `edit` in namespace `shop`
 - ResourceQuota and LimitRange protect the platform from noisy neighbours
@@ -760,7 +803,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Images and the software supply chain
+# Stage 4 · Trusting what you run
 
 <K8sOverview :active="['supply', 'admission', 'access']" />
 
@@ -778,11 +821,13 @@ columns: is-6
 
 ::left::
 
-- An image is a manifest, a config, and layers
+## Tags and digests
+
+- An image is a manifest, a config and layers
 - `registry/repo:tag` is mutable
 - `registry/repo@sha256:…` is immutable
-- Pin by digest; let Renovate keep the pin current
 - A tag can be moved without changing the deployment YAML
+- Pin by digest; let Renovate keep the pin current
 
 ::right::
 
@@ -790,7 +835,7 @@ columns: is-6
 
 - Trivy or Grype compare packages with CVE data
 - Scan in CI and continuously in the registry
-- CVE count is not risk: base image, reachability, fix availability
+- CVE count is not risk: consider base image, reachability, fix availability
 - SBOM: SPDX or CycloneDX
 - Provenance: who built it, where, how
 
@@ -802,7 +847,11 @@ layout: default
 
 <SignatureFlow />
 
+<div class="takeaway">
+
 Keyless signing with Sigstore: the CI identity is the trust anchor. Verification checks ==issuer + subject==, then admission allows or rejects the image.
+
+</div>
 
 ::note::
 Kyverno `verifyImages` or Sigstore policy-controller. Unsigned images never reach the kubelet.
@@ -823,7 +872,7 @@ columns: is-6
 - Distroless, Chainguard, or `scratch`
 - No shell, no package manager
 - Fewer CVEs and smaller rebuilds
-- Fits `readOnlyRootFilesystem` from the runtime controls
+- Pairs well with `readOnlyRootFilesystem` (Stage 2)
 
 ::right::
 
@@ -831,7 +880,7 @@ columns: is-6
 
 - Private registry or pull-through cache
 - `imagePullSecrets` handled by the platform
-- "Only our registry" policy from the admission controls
+- "Only our registry" as an admission policy (Stage 3)
 - CI identity via OIDC federation instead of stored cloud keys
 
 ---
@@ -839,7 +888,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Prove and detect
+# Stage 5 · Prove and detect
 
 <K8sOverview :active="['cross', 'host', 'runtime']" />
 
@@ -857,13 +906,15 @@ layout: default
 - Alert on:
   - `exec` into containers
   - Secret reads by unusual identities
-  - new ClusterRoleBindings
-  - anonymous requests
-- The counterpart to CloudTrail / Activity Log
+  - New ClusterRoleBindings
+  - Anonymous requests
+- The Kubernetes counterpart to CloudTrail / Azure Activity Log
 
-<br>
+<div class="takeaway">
 
-Audit logs are needed to ==reconstruct what happened==.
+Without audit logs, nobody can ==reconstruct what happened==.
+
+</div>
 
 ---
 layout: two-cols-title
@@ -878,7 +929,7 @@ columns: is-6
 
 ## Runtime detection
 
-- eBPF-based: Falco for syscall rules, Tetragon can also block
+- eBPF-based: Falco matches syscall rules, Tetragon can also block
 - Example: a shell in a container
 - Detection needs a response: who gets woken up?
 - Audit logs and runtime alerts belong together
@@ -906,8 +957,8 @@ columns: is-6
 
 ## Soft vs. hard multi-tenancy
 
-- Namespaces plus doors are enough for colleagues
-- They are not enough for attackers: the kernel is shared
+- Namespaces plus guardrails are enough for colleagues
+- Not for attackers: the kernel is shared
 - Sandboxed runtimes via `RuntimeClass`: gVisor, Kata
 - Dedicated nodes, vCluster, or a cluster per tenant
 - mTLS, service mesh, SPIFFE identities
@@ -918,7 +969,7 @@ columns: is-6
 
 - German context: BSI IT-Grundschutz APP.4.4 and SYS.1.6
 - NIS2 and DORA push auditability, not just prevention
-- Real examples: Hugging Face and SAPwned
+- Case studies: Hugging Face (2024), SAPwned (2024)
 - You do not need the full CNCF landscape to start
 
 ::note::
@@ -930,17 +981,20 @@ layout: default
 
 # Revisiting the attack chain
 
-| Attack step | Blocked by |
+| Attack step | Blocked or detected by |
 |---|---|
-| SSRF reaches metadata API | IMDSv2, metadata concealment, egress NetworkPolicy |
-| Node credentials → API | Workload identity, Node authorizer, private API |
-| Over-privileged token in a Secret | Least-privilege RBAC, projected tokens |
-| `exec` into containers | RBAC, audit logging, runtime detection |
-| Root in container or on the node | PSA restricted, securityContext |
+| SSRF in the app | Egress NetworkPolicy, input validation |
+| Request to the metadata API | IMDSv2 / metadata concealment, workload identity |
+| Node credentials → API | Node authorizer, private API endpoint |
+| List pods, read a Secret | Least-privilege RBAC, projected tokens |
+| `exec` → root in the container | RBAC, PSA `restricted`, securityContext |
+| Any of the above | Audit logging, runtime detection |
 
-<br>
+<div class="takeaway">
 
-==Defense in depth: no single control carries the whole story.==
+==Defense in depth==: no single control carries the whole story.
+
+</div>
 
 ---
 layout: default
@@ -948,11 +1002,11 @@ layout: default
 
 # Summary
 
-1. Default configurations favor convenience over security.
-2. Namespaces provide scoping, not isolation.
-3. Authentication, authorization, and admission are the main enforcement points.
-4. Assume compromise and limit the blast radius.
-5. Match controls to your threat model.
+1. ==Defaults== favor convenience over security.
+2. ==Namespaces== provide scoping, not isolation.
+3. ==Authentication, authorization and admission== are the main enforcement points.
+4. ==Assume compromise== and limit the blast radius.
+5. ==Match controls== to your threat model — and add them as it grows.
 
 ---
 layout: two-cols-title
@@ -967,19 +1021,21 @@ columns: is-6
 
 ## Read
 
-- Kubernetes docs: *Security Checklist*, *Pod Security Standards*, *RBAC Good Practices*
+- Kubernetes docs: [*Security Checklist*](https://kubernetes.io/docs/concepts/security/security-checklist/), [*Pod Security Standards*](https://kubernetes.io/docs/concepts/security/pod-security-standards/), [*RBAC Good Practices*](https://kubernetes.io/docs/concepts/security/rbac-good-practices/)
 - BSI IT-Grundschutz APP.4.4 Kubernetes
-- The HackerOne Shopify report and the SCARLETEEL write-up
+- [HackerOne #341876](https://hackerone.com/reports/341876) (Shopify) and the [SCARLETEEL write-up](https://sysdig.com/blog/cloud-breach-terraform-data-theft/) (Sysdig)
 
 ::right::
 
 ## Practice
 
-- Kubernetes Goat
-- Bad Pods (BishopFox)
-- CKS certification
+- [Kubernetes Goat](https://madhuakula.com/kubernetes-goat/)
+- [Bad Pods](https://github.com/BishopFox/badPods) (Bishop Fox)
+- CKS certification (Certified Kubernetes Security Specialist)
 - Your own cluster: break it, then fix it
 
-<br>
+<div class="takeaway">
 
 ==Questions?==
+
+</div>
