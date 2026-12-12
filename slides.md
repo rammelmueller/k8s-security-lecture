@@ -22,6 +22,8 @@ A lecture
 
 </div>
 
+<img src="/img/k8s.png" v-drag="[412,135,687,668]">
+
 <img src="/img/TNG-Logo_groß_mitSchutzzone_weiß.svg" v-drag="[745,-53,215,186]">
 
 ::note::
