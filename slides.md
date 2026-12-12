@@ -36,14 +36,20 @@ layout: default
 
 # The Shopify incident (2018)
 
-A bug bounty report found a server-side request forgery (SSRF) in Shopify Exchange: a screenshot feature fetched any URL on behalf of the user — including internal addresses.
+<div class="lead">
 
-<AttackChain />
+One SSRF bug ended in ==root on Shopify's containers==.
 
-<div class="takeaway">
+</div>
 
-Each step is a common failure. No single mistake was dramatic — ==the chain was==.
+<div class="context">
 
+A screenshot feature in Shopify Exchange fetched any URL on behalf of the user — including internal addresses.
+
+</div>
+
+<div class="chain-stage">
+<AttackChain goal />
 </div>
 
 ::note::
