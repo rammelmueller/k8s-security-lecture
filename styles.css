@@ -1,0 +1,43 @@
+/* ================================================================
+   Design tokens — the deck's "style face".
+
+   To re-theme this deck: change `theme:` in slides.md (and the
+   theme dependency in package.json), then edit or replace this
+   block. Keep slide markup free of raw colors and per-slide font
+   overrides so the tokens remain the single control point.
+   ================================================================ */
+:root {
+  --deck-font-display: 'Roboto', sans-serif;
+  --deck-font-body: 'Roboto', sans-serif;
+  --deck-font-mono: 'Roboto Mono', monospace;
+
+  --deck-accent: #0163a5;
+  --deck-muted: #6b7280;
+  --deck-rule: #d7dce0;
+
+  /* Map deck tokens onto the neversink theme contract. */
+  --neversink-title-font: var(--deck-font-display);
+  --neversink-main-font: var(--deck-font-body);
+  --neversink-mono-font: var(--deck-font-mono);
+  --neversink-quote-font: var(--deck-font-mono);
+}
+
+/* ================================================================
+   Deck rules — keep these minimal; prefer theme layouts/components.
+   Base values live on `.slidev-layout` (never a universal `*`
+   selector: it would override inherited sizes in nested rules).
+   ================================================================ */
+.slidev-layout {
+  font-size: 0.9rem;
+  font-weight: 300;
+}
+
+.slidev-layout h1 {
+  font-size: 3rem;
+  margin-bottom: 3rem;
+}
+
+.small {
+  font-size: 0.7rem;
+  color: var(--deck-muted);
+}

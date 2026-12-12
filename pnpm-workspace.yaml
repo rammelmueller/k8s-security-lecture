@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+  playwright-chromium: true
+shamefullyHoist: true
+autoInstallPeers: true
