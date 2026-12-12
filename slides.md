@@ -35,35 +35,18 @@ layout: default
 
 # The Shopify incident (2018)
 
-A bug bounty report found a server-side request forgery (SSRF) in Shopify Exchange.
-
-1. A screenshot feature fetches a URL on behalf of the user
-2. The server can reach internal addresses
-3. One request lands on the cloud metadata service
-4. The metadata service hands out node credentials
-
-<div class="takeaway">
-
-No single mistake was dramatic. ==The chain was.==
-
-</div>
-
-::note::
-HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
-
----
-layout: default
----
-
-# Attack chain
+A bug bounty report found a server-side request forgery (SSRF) in Shopify Exchange: a screenshot feature fetched any URL on behalf of the user — including internal addresses.
 
 <AttackChain />
 
 <div class="takeaway">
 
-Each step is a common failure. ==Together they led to root in every container.==
+Each step is a common failure. No single mistake was dramatic — ==the chain was==.
 
 </div>
+
+::note::
+HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
 
 ---
 layout: default
