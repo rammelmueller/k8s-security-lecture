@@ -15,6 +15,7 @@
   --deck-danger: #b42318;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
+  --deck-paper: #ffffff;
 
   /* Map deck tokens onto the neversink theme contract. */
   --neversink-title-font: var(--deck-font-display);
