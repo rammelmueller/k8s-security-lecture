@@ -20,7 +20,7 @@ pnpm export         # PDF -> lecture-k8s-security.pdf
 
 ## Layout
 
-- `slides.md` — slide content (currently just the cover)
+- `slides.md` — slide content for the full lecture
 - `styles.css` — design token block + minimal deck rules
 - `AGENTS.md` — dev loop, visual checks and design rules for agent work
 - `export-slides.sh` — PNG feedback loop (see `AGENTS.md` for ranges/clicks)
