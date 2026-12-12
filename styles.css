@@ -16,6 +16,7 @@
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
   --deck-paper: #ffffff;
+  --deck-ink: #1f2933;
 
   /* Map deck tokens onto the neversink theme contract. */
   --neversink-title-font: var(--deck-font-display);
@@ -62,7 +63,7 @@
 }
 
 .k8s-map-slide h1 {
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.75rem;
 }
 
 .rough-svg {

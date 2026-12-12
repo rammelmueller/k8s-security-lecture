@@ -441,7 +441,7 @@ class: k8s-map-slide
 
 # Stage 1 · Going live
 
-<K8sOverview :active="['access', 'network', 'control', 'metadata', 'admission']" />
+<K8sOverview :active="['access', 'network', 'control', 'internet', 'admission']" />
 
 ::note::
 "We're on the internet now." The outside world is hostile.

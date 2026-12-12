@@ -21,7 +21,7 @@ const AREAS = [
   'network',
   'runtime',
   'host',
-  'metadata',
+  'internet',
   'supply',
 ]
 
@@ -166,7 +166,7 @@ function draw() {
   text('frame', NODES[2] + NODE_W / 2, 144, 'worker node', 'sub', 'middle')
 
   // ── Cross-cutting: everything cluster-wide ──────────────────────────────
-  rect('cross', 150, 122, 580, 238, 'ink-soft dashed')
+  rect('cross', 150, 122, 580, 246, 'ink-soft dashed')
   text('cross', 492, 352, 'cluster-wide: secrets · audit logs · encryption', 'sub')
 
   // ── Host / OS: the ground the nodes stand on ────────────────────────────
@@ -211,9 +211,10 @@ function draw() {
   text('network', 380, 176, 'Networking', 'title')
   text('network', 380, 192, 'CNI · NetworkPolicy', 'sub')
   ellipse('network', 432, BASE_Y - 8, 22, 9)
-  text('network', 414, 340, 'Ingress / HTTPRoute', 'sub', 'end')
+  text('network', 414, 340, 'Ingress controller', 'lbl', 'end')
+  text('network', 414, 355, 'reverse proxy · TLS', 'sub', 'end')
   path('network', `M 422 ${pod2.y + 15} C 426 290, 430 300, 432 ${BASE_Y - 16}`, 'ink-soft')
-  path('network', `M 442 ${BASE_Y} C 452 336, 462 350, 470 366`)
+  path('network', `M 442 ${BASE_Y} C 452 340, 462 356, 470 373`)
 
   // ── Runtime / pod security (right node) ─────────────────────────────────
   ellipse('runtime', pod3.x, pod3.y, 32, 20)
@@ -225,20 +226,18 @@ function draw() {
   rect('runtime', 590, 290, 74, 22, 'ink-soft dashed')
   text('runtime', 627, 305, 'kubelet', 'sub', 'middle')
 
-  // ── Cloud: internet + cloud provider (metadata API) ─────────────────────
+  // ── Internet: where outside traffic comes from ──────────────────────────
   const cx = 480
-  const cy = 390
+  const cy = 397
   path(
-    'metadata',
+    'internet',
     `M ${cx - 52} ${cy + 18}
      C ${cx - 78} ${cy + 18}, ${cx - 74} ${cy - 8}, ${cx - 50} ${cy - 8}
      C ${cx - 48} ${cy - 30}, ${cx - 14} ${cy - 32}, ${cx - 4} ${cy - 16}
      C ${cx + 8} ${cy - 34}, ${cx + 46} ${cy - 28}, ${cx + 44} ${cy - 6}
      C ${cx + 72} ${cy - 8}, ${cx + 74} ${cy + 18}, ${cx + 50} ${cy + 18} Z`,
   )
-  text('metadata', cx, cy + 6, 'Cloud / internet', 'lbl', 'middle')
-  text('metadata', cx + 84, cy - 2, 'metadata API', 'sub')
-  text('metadata', cx + 84, cy + 13, '169.254.169.254', 'sub mono danger')
+  text('internet', cx, cy + 6, 'Internet', 'lbl', 'middle')
 
   // ── Registry + supply chain (the bucket) ────────────────────────────────
   const rx = 872
@@ -278,11 +277,12 @@ watch(() => props.active, draw, { deep: true })
 }
 
 .k8s-overview text {
-  fill: var(--deck-accent);
+  fill: var(--deck-ink);
   font-family: var(--deck-font-body);
 }
 
 .k8s-overview .title {
+  fill: var(--deck-accent);
   font-size: 14px;
   font-weight: 600;
 }
@@ -314,15 +314,15 @@ watch(() => props.active, draw, { deep: true })
 
 .k8s-overview .ink path {
   fill: none;
-  stroke: var(--deck-accent);
+  stroke: var(--deck-ink);
   stroke-linecap: round;
 }
 
 .k8s-overview .ink-soft path {
   fill: none;
-  stroke: var(--deck-accent);
+  stroke: var(--deck-ink);
   stroke-linecap: round;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .k8s-overview .ink-danger path {
