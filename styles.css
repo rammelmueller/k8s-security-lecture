@@ -15,7 +15,8 @@
   --deck-danger: #b42318;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
-  --deck-paper: #ffffff;
+  --deck-paper: #f6f8fa;
+  --deck-panel: #eaeff4;
   --deck-ink: #1f2933;
 
   /* Map deck tokens onto the neversink theme contract. */
@@ -30,14 +31,92 @@
    Base values live on `.slidev-layout` (never a universal `*`
    selector: it would override inherited sizes in nested rules).
    ================================================================ */
+/* Tinted paper + code panel: override the theme's white scheme. */
+.slidecolor.neversink-white-scheme {
+  --neversink-bg-color: var(--deck-paper);
+  --neversink-bg-code-color: var(--deck-panel);
+  --neversink-fg-code-color: var(--deck-ink);
+  --neversink-text-color: var(--deck-ink);
+  --slidev-code-background: var(--deck-panel);
+}
+
 .slidev-layout {
   font-size: 0.9rem;
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .slidev-layout h1 {
-  font-size: 3rem;
-  margin-bottom: 3rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin-bottom: 2rem;
+}
+
+/* Sub-structure stays clearly below the smaller title. */
+.slidev-layout h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Theme bullets use line-height 1em: wrapped lines with inline code collide. */
+.slidev-layout li {
+  line-height: 1.35;
+  margin-bottom: 0.6em;
+}
+
+/* Visible footer note (::note::): regular weight, muted. */
+.neversink-white-scheme .note,
+.neversink-white-scheme .note p {
+  font-weight: 400;
+  color: var(--deck-muted);
+}
+
+/* Theme sets marks and inline code to 300; follow the body weight. */
+.slidev-layout mark,
+.slidev-layout :not(pre) > code {
+  font-weight: inherit;
+}
+
+/* Code blocks: quiet tinted panel, no border. */
+.slidev-layout pre.shiki {
+  background: var(--deck-panel) !important;
+  border-radius: 4px;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Tables: mono small-caps header, ink rule under it, hairlines between rows. */
+.slidev-layout table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.slidev-layout thead th {
+  font-family: var(--deck-font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--deck-muted);
+  text-align: left;
+  padding: 0 1rem 0.45rem 0;
+  border-bottom: 1.5px solid var(--deck-ink);
+}
+
+.slidev-layout tbody td {
+  padding: 0.55rem 1rem 0.55rem 0;
+  border-bottom: 1px solid var(--deck-rule);
+  vertical-align: top;
+}
+
+.slidev-layout tbody td:first-child {
+  font-weight: 500;
+}
+
+.slidev-layout tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .small {
@@ -63,7 +142,7 @@
 }
 
 .k8s-map-slide h1 {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1rem;
 }
 
 .rough-svg {
@@ -90,7 +169,7 @@
 
 .rough-svg .sub {
   font-size: 10.5px;
-  font-weight: 300;
+  font-weight: 400;
   opacity: 0.82;
 }
 

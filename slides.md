@@ -4,6 +4,7 @@ fonts:
   sans: Roboto
   mono: Roboto Mono
   serif: Roboto Condensed
+  weights: "300,400,500,600,700"
 drawings:
   persist: false
 mdc: true

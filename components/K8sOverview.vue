@@ -294,7 +294,7 @@ watch(() => props.active, draw, { deep: true })
 
 .k8s-overview .sub {
   font-size: 10.5px;
-  font-weight: 300;
+  font-weight: 400;
   opacity: 0.82;
 }
 
