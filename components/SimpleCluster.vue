@@ -1,18 +1,17 @@
 <script setup lang="ts">
 // Single-node cluster sketch, built up in layers through Stage 0:
-// 0 = fresh cluster + developer, 1 = + app pod, 2 = + colleague via NodePort.
+// 0 = fresh cluster + developer, 1 = + app pod, 2 = + colleague via NodePort,
+// 3 = cluster grows: second node, more apps, second developer (no colleague).
 // The newest layer is drawn in the accent colour, everything older in ink.
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { createSketch } from './rough'
 
 const props = withDefaults(defineProps<{ step?: number }>(), { step: 0 })
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const NS = 'http://www.w3.org/2000/svg'
-const W = 520
-// Cropped to the drawing: y from Y0 to Y0 + H.
-const Y0 = 112
-const H = 260
+// Cropped to the drawing; step 3 grows up (second developer) and right (node 2).
+const viewBox = computed(() => props.step >= 3 ? '22 14 578 356' : '0 112 520 260')
 
 function layer(svg: SVGSVGElement, n: number) {
   const g = document.createElementNS(NS, 'g')
@@ -64,7 +63,7 @@ function draw() {
   sketch.line(base, NODE_X + NODE_W, NODE_Y, NODE_X + NODE_W, BASE_Y, 'soft')
   sketch.line(base, NODE_X + 8, NODE_Y, NODE_X + NODE_W - 8, NODE_Y, 'soft')
   sketch.line(base, NODE_X - 14, BASE_Y, NODE_X + NODE_W + 14, BASE_Y)
-  sketch.text(base, NODE_X + NODE_W / 2 + 18, NODE_Y - 6, 'node', 'sub', 'middle')
+  sketch.text(base, NODE_X + NODE_W / 2 + 18, NODE_Y - 6, props.step >= 3 ? 'node 1' : 'node', 'sub', 'middle')
 
   paperCircle(base, NODE_X + 12, NODE_Y + 10, 31)
   sketch.circle(base, NODE_X + 12, NODE_Y + 10, 62)
@@ -98,7 +97,7 @@ function draw() {
   }
 
   // Layer 2: a colleague reaches the app through a node port.
-  if (props.step >= 2) {
+  if (props.step === 2) {
     const peer = layer(svg, 2)
     const px = NODE_X + NODE_W - 7
     sketch.rect(peer, px, APP.y - 8, 14, 16)
@@ -108,6 +107,32 @@ function draw() {
     sketch.text(peer, 474, 306, 'colleague', 'sub', 'middle')
     sketch.path(peer, `M 458 270 C 440 262, 420 254, ${px + 16} ${APP.y + 1}`)
     sketch.arrow(peer, px + 26, APP.y + 2, px + 15, APP.y + 1)
+  }
+
+  // Layer 3: the cluster grows — a second node with more apps, a second developer.
+  if (props.step >= 3) {
+    const grow = layer(svg, 3)
+    const n2 = NODE_X + NODE_W + 50
+    sketch.line(grow, n2, NODE_Y, n2, BASE_Y, 'soft')
+    sketch.line(grow, n2 + NODE_W, NODE_Y, n2 + NODE_W, BASE_Y, 'soft')
+    sketch.line(grow, n2 + 8, NODE_Y, n2 + NODE_W - 8, NODE_Y, 'soft')
+    sketch.line(grow, n2 - 14, BASE_Y, n2 + NODE_W + 14, BASE_Y)
+    sketch.text(grow, n2 + NODE_W / 2, NODE_Y - 6, 'node 2', 'sub', 'middle')
+
+    const cx = n2 + NODE_W / 2
+    sketch.rect(grow, cx - 37, BASE_Y - 32, 74, 22, 'soft dashed')
+    sketch.text(grow, cx, BASE_Y - 17, 'kubelet', 'sub', 'middle')
+    for (const [y, name] of [[200, 'payment'], [266, 'search']] as const) {
+      sketch.ellipse(grow, cx, y, 36, 20)
+      sketch.text(grow, cx, y + 4, name, 'lbl', 'middle')
+    }
+
+    person(sketch, grow, 150, 40)
+    sketch.text(grow, 150, 108, 'developer 2', 'sub', 'middle')
+    sketch.rect(grow, 176, 26, 40, 26)
+    sketch.text(grow, 196, 43, 'cert', 'sub mono', 'middle')
+    sketch.path(grow, `M 170 76 C 214 72, 248 90, ${NODE_X + 10} 124`)
+    sketch.arrow(grow, NODE_X + 7, 114, NODE_X + 10, 127)
   }
 }
 
@@ -119,13 +144,24 @@ watch(() => props.step, draw)
   <svg
     ref="svgEl"
     class="rough-svg simple-cluster"
-    :viewBox="`0 ${Y0} ${W} ${H}`"
+    :class="{ 'is-wide': props.step >= 3 }"
+    :viewBox="viewBox"
     role="img"
     aria-label="Single-node cluster with API server, kubelet and the people talking to it"
   />
 </template>
 
 <style>
+/* The column runs down behind the footer; lift the sketch to the visual middle. */
+.rough-svg.simple-cluster {
+  margin-bottom: 3.5rem;
+}
+
+/* The two-node sketch fills its column; keep clear of the text beside it. */
+.rough-svg.simple-cluster.is-wide {
+  width: calc(100% - 2.5rem);
+}
+
 .rough-svg.simple-cluster .layer path {
   fill: none;
   stroke: var(--deck-ink);

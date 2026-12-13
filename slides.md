@@ -116,7 +116,7 @@ Each step adds a new trust assumption.
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lm-lt
 ---
 
 ::title::
@@ -253,7 +253,7 @@ kubectl auth can-i --list
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lm-lt
 ---
 
 ::title::
@@ -331,7 +331,7 @@ The risk comes from the ==permissions bound to the token==.
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lm-lt
 ---
 
 ::title::
@@ -410,16 +410,35 @@ layout: default
 None of these is a bug. They are optimizations for getting started.
 
 ---
-layout: default
-class: k8s-map-slide
+layout: two-cols-title
+columns: is-7
+align: l-lm-lt
 ---
 
-# Stage 0 · Organizing with namespaces
+::title::
 
-<K8sOverview :active="['tenancy', 'network', 'runtime', 'admission']" />
+# Stage 0 · The cluster grows
+
+::left::
+
+<SimpleCluster :step="3" />
+
+::right::
+
+## What changed
+
+- A second node joins the cluster
+- More apps: `payment`, `search`
+- A second developer, same API server
+
+## Time to organize
+
+- Who may touch which app?
+- Where do credentials live?
+- First reach: ==namespaces and Secrets==
 
 ::note::
-Three namespaces and a test system. It feels tidy. It is still one cluster.
+More apps, more people. It is still one cluster.
 
 ---
 layout: two-cols-title
