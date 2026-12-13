@@ -1362,19 +1362,29 @@ class: k8s-map-slide
 "Five teams on one platform." Colleagues make mistakes.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
 ---
+
+::title::
 
 # Namespaces as a tenancy unit
 
+::left::
+
+<TenancyPackage />
+
+::right::
+
 - Namespace per team or application
-- Standard package per namespace:
-  - RoleBinding for the team group
-  - ResourceQuota and LimitRange
-  - PSA label
-  - Default-deny NetworkPolicy
-- Platform team owns ClusterRoles, CRDs, nodes and namespaces
-- A namespace admin can still create pods — and thereby reach the node
+- Same standard package in each:
+  - OIDC group → RoleBinding to `edit`
+  - ResourceQuota and LimitRange against noisy neighbours
+  - PSA label and default-deny NetworkPolicy
+- Platform team owns ClusterRoles, CRDs, nodes and namespaces; teams do not hand-roll ClusterRoles
+- Cloud access per ServiceAccount: workload identity (EKS, GKE, Azure) instead of stored keys
+- A namespace admin can still create pods, and thereby reach the node
 
 <div class="takeaway">
 
@@ -1382,23 +1392,69 @@ A namespace is a tenancy unit for ==colleagues==, not a hard boundary against ==
 
 </div>
 
+::note::
+The zelte team joins: they get the same package as everyone else, generated, not hand-made.
+
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
 ---
+
+::title::
 
 # Policy as code
 
-| Tool | What it is | Trade-off |
-|---|---|---|
-| Kyverno | Kubernetes YAML policies: validate, mutate, generate, verify images | Easy to read, another controller |
-| Gatekeeper | OPA / Rego constraints | Powerful, steeper learning curve |
-| ValidatingAdmissionPolicy | CEL, built into the API server (GA 1.30) | No extra component, validation only |
+::left::
 
-<div class="takeaway">
+<div class="code-compact">
 
-Typical rules: images only from your registry, required labels, a NetworkPolicy in every namespace.
+```yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: wiesnly-registry-only
+spec:
+  rules:
+    - name: only-our-registry
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+      validate:
+        failureAction: Enforce
+        message: "Images only from registry.wiesnly.de"
+        pattern:
+          spec:
+            containers:
+              - image: "registry.wiesnly.de/*"
+```
 
 </div>
+
+::right::
+
+- Custom admission rules, beyond Pod Security Standards
+
+<div class="tool-cards">
+  <div class="tool-card">
+    <strong>Kyverno</strong>
+    <span>YAML policies: validate, mutate, generate, verify images</span>
+    <em>easy to read, another controller</em>
+  </div>
+  <div class="tool-card">
+    <strong>OPA Gatekeeper</strong>
+    <span>Rego constraints</span>
+    <em>powerful, steeper learning curve</em>
+  </div>
+  <div class="tool-card">
+    <strong>ValidatingAdmissionPolicy</strong>
+    <span>CEL, built into the API server</span>
+    <em>no extra component, validation only</em>
+  </div>
+</div>
+
+- Typical rules: images only from our registry, required labels, a NetworkPolicy in every namespace
 
 ::note::
 Admission checks new requests only. Background scans and reports catch existing resources.
@@ -1406,29 +1462,27 @@ Admission checks new requests only. Background scans and reports catch existing 
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
 
-# Team RBAC, quotas and GitOps
+# GitOps as an access model
 
 ::left::
 
-## Team access
-
-- OIDC group `team-reservierung` → RoleBinding to `edit` in namespace `reservierung`
-- ResourceQuota and LimitRange protect the platform from noisy neighbours
-- Platform team provides safe defaults; teams do not hand-roll ClusterRoles
+<GitOpsFlow />
 
 ::right::
 
-## GitOps as an access model
-
-- Argo CD or Flux pull from Git
+- Argo CD or Flux pull from Git: CI needs no credentials for the cluster
 - Humans are read-only in production
 - Changes go through a pull request and four-eyes review
 - Drift is reset automatically
-- The GitOps controller is often cluster-admin: protect it
+- The GitOps controller is often cluster-admin: scope it per team (Argo CD projects, Flux tenancy) and protect it
+
+::note::
+Git history doubles as the change log: who changed what, reviewed by whom.
 
 ---
 layout: default
@@ -1445,6 +1499,7 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
@@ -1453,12 +1508,9 @@ columns: is-6
 
 ::left::
 
-## Tags and digests
+<TagDigest />
 
 - An image is a manifest, a config and layers
-- `registry/repo:tag` is mutable
-- `registry/repo@sha256:…` is immutable
-- A tag can be moved without changing the deployment YAML
 - Pin by digest; let Renovate keep the pin current
 
 ::right::
@@ -1470,6 +1522,9 @@ columns: is-6
 - CVE count is not risk: consider base image, reachability, fix availability
 - SBOM: SPDX or CycloneDX
 - Provenance: who built it, where, how
+
+::note::
+A base image tag moved over the weekend: the same YAML now runs different code.
 
 ---
 layout: default
@@ -1491,6 +1546,7 @@ Kyverno `verifyImages` or Sigstore policy-controller. Unsigned images never reac
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
@@ -1499,11 +1555,9 @@ columns: is-6
 
 ::left::
 
-## Smaller attack surface
+<ImageLayers />
 
-- Distroless, Chainguard, or `scratch`
-- No shell, no package manager
-- Fewer CVEs and smaller rebuilds
+- Distroless, Chainguard, or `scratch`: fewer CVEs, smaller rebuilds
 - Pairs well with `readOnlyRootFilesystem` <span class="stage-tag s2">Stage 2</span>
 
 ::right::
@@ -1514,6 +1568,11 @@ columns: is-6
 - `imagePullSecrets` handled by the platform
 - "Only our registry" as an admission policy <span class="stage-tag s3">Stage 3</span>
 - CI identity via OIDC federation instead of stored cloud keys
+
+## Not just images
+
+- Helm charts and operators are supply chain too
+- Review the RBAC they install: many ask for cluster-wide rights
 
 ---
 layout: default
@@ -1528,10 +1587,44 @@ class: k8s-map-slide
 "The City of Munich and the big breweries want proof. An incident asks what happened at 3 a.m." Prevention will fail.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-7
+align: l-lm-lm
 ---
 
+::title::
+
 # API audit logging
+
+::left::
+
+<div class="code-compact">
+
+```json
+{
+  "kind": "Event",
+  "level": "Metadata",
+  "verb": "get",
+  "requestURI": "/api/v1/namespaces/payment/secrets/db",
+  "user": {
+    "username": "system:serviceaccount:reservierung:default"
+  },
+  "sourceIPs": ["10.244.1.17"],
+  "objectRef": {
+    "resource": "secrets",
+    "namespace": "payment",
+    "name": "db"
+  },
+  "responseStatus": { "code": 200 },
+  "annotations": {
+    "authorization.k8s.io/decision": "allow"
+  }
+}
+```
+
+</div>
+
+::right::
 
 - Audit policy levels per resource: `None`, `Metadata`, `Request`, `RequestResponse`
 - Log Secrets only at `Metadata` level
@@ -1548,55 +1641,98 @@ Without audit logs, nobody can ==reconstruct what happened==.
 
 </div>
 
+::note::
+The stolen token from Stage 2 reads a Secret in payment: one line in the audit log.
+
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
 
-# Runtime detection and secrets at rest
+# Detect and respond
 
 ::left::
 
-## Runtime detection
+<div class="code-compact">
+
+```text
+Notice A shell was spawned in a container
+  with an attached terminal
+  user=root process=sh parent=runc
+  k8s.ns=reservierung
+  k8s.pod=reservierung-7d9f8-x2k4q
+  container=reservierung image=wiesnly/reservierung
+```
+
+</div>
 
 - eBPF-based: Falco matches syscall rules, Tetragon can also block
-- Example: a shell in a container
-- Detection needs a response: who gets woken up?
 - Audit logs and runtime alerts belong together
+- Detection needs a response: who gets woken up?
 
 ::right::
 
-## Secrets at rest
+<IncidentResponse />
+
+::note::
+Back to the Oktoberfest Saturday shell from Stage 2: this time someone notices. Falco output abridged.
+
+---
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
+---
+
+::title::
+
+# Secrets at rest, backups and updates
+
+::left::
+
+## Secrets and backups
 
 - `EncryptionConfiguration` with KMS v2 envelope encryption
 - External Secrets Operator syncs into Kubernetes Secrets
 - CSI Secrets Store mounts directly, no Secret object
-- CIS benchmark and `kube-bench` for the baseline
+- Backups (etcd snapshots, Velero) contain every Secret: encrypt them, restrict access, test restores
+
+## Baseline
+
+- CIS benchmark and `kube-bench`
 - Immutable node OS: Bottlerocket, Talos, Flatcar
 
----
-layout: two-cols-title
-columns: is-6
----
+::right::
 
-::title::
+<SupportWindows />
+
+- Upgrade one minor at a time: control plane first, then nodes
+- Patch node OS and kernel too <span class="stage-tag s2">Stage 2</span>
+
+::note::
+An unpatched cluster undoes every other control in this lecture.
+
+---
+layout: default
+---
 
 # Outlook: running hostile tenants
 
-::left::
+<TenancyScale />
+
+<div class="grid grid-cols-2 gap-x-10">
+<div>
 
 ## Soft vs. hard multi-tenancy
 
-- Tent operators upload their own extensions, e.g. menus
-- Namespaces plus guardrails are enough for colleagues
-- Not for attackers: the kernel is shared
-- Sandboxed runtimes via `RuntimeClass`: gVisor, Kata
-- Dedicated nodes, vCluster, or a cluster per tenant
-- mTLS, service mesh, SPIFFE identities
+- Tent operators upload their own extensions, e.g. menus: untrusted code by design
+- Namespaces plus guardrails are enough for colleagues, not for attackers
+- Identities across clusters: SPIFFE
 
-::right::
+</div>
+<div>
 
 ## Compliance and real life
 
@@ -1604,6 +1740,9 @@ columns: is-6
 - NIS2 and DORA push auditability, not just prevention
 - Case studies: Hugging Face (2024), SAPwned (2024)
 - You do not need the full CNCF landscape to start
+
+</div>
+</div>
 
 ::note::
 Security grows with the threat model. Do not skip the basics while buying the next tool.

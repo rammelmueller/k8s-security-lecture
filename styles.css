@@ -534,3 +534,32 @@
 .slidev-layout .isolation-levers code {
   white-space: nowrap;
 }
+
+/* Stacked tool comparison cards (e.g. policy engines). */
+.slidev-layout .tool-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.slidev-layout .tool-card {
+  display: grid;
+  grid-template-columns: 12em 1fr;
+  column-gap: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--deck-rule);
+  border-radius: 0.3em;
+  font-size: 0.8em;
+  line-height: 1.35;
+}
+
+.slidev-layout .tool-card strong {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--deck-accent);
+}
+
+.slidev-layout .tool-card em {
+  color: var(--deck-muted);
+}
