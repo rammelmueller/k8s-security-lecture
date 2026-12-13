@@ -5,19 +5,43 @@ import { createSketch } from './rough'
 
 // status: optional line(s) under a step, e.g. why it is blocked or what is
 // still possible. Use "\n" for a second line.
+// fixes: what would cover an open step, revealed when showFixes is true.
+// Steps listed in wontFix get a muted note instead (not a cluster fix).
 const props = withDefaults(defineProps<{
   blocked?: number[]
   goal?: boolean
   status?: Record<number, string>
+  fixes?: Record<number, string>
+  wontFix?: number[]
+  showFixes?: boolean
 }>(), {
   blocked: () => [],
   goal: false,
   status: () => ({}),
+  fixes: () => ({}),
+  wontFix: () => [],
+  showFixes: false,
 })
+
+const NS = 'http://www.w3.org/2000/svg'
+
+function plainRect(parent: SVGElement, x: number, y: number, w: number, h: number, cls: string) {
+  const r = document.createElementNS(NS, 'rect')
+  for (const [k, v] of Object.entries({ x, y, width: w, height: h, class: cls }))
+    r.setAttribute(k, String(v))
+  parent.appendChild(r)
+}
+
+function group(parent: SVGElement, cls: string) {
+  const g = document.createElementNS(NS, 'g')
+  g.setAttribute('class', cls)
+  parent.appendChild(g)
+  return g
+}
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const W = 960
-const H = 214
+const H = 240
 function draw() {
   const svg = svgEl.value
   if (!svg)
@@ -30,6 +54,8 @@ function draw() {
   const y = 52
   const h = BOX_H
   const left = boxLeft
+  // Fix layer: tint behind the boxes, frame and text on top; fades in on click.
+  const fixBg = group(svg, 'fix')
 
   ZONES.forEach(([label, from, to]) => {
     const x1 = left(from) + 4
@@ -45,12 +71,12 @@ function draw() {
     const blocked = props.blocked.includes(index)
     const isGoal = props.goal && index === STEPS.length - 1
     const cls = blocked ? 'ink-ok' : isGoal ? 'ink-danger' : 'ink'
-    if (blocked) {
-      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-      for (const [k, v] of Object.entries({ x: x + 2, y: y + 2, width: boxW - 4, height: h - 4, class: 'ok-bg' }))
-        bg.setAttribute(k, String(v))
-      svg.appendChild(bg)
-    }
+    if (blocked)
+      plainRect(svg, x + 2, y + 2, boxW - 4, h - 4, 'ok-bg')
+    const fix = props.fixes[index]
+    const wont = props.wontFix.includes(index)
+    if (fix && !wont)
+      plainRect(fixBg, x + 2, y + 2, boxW - 4, h - 4, 'ok-bg')
     sketch.rect(svg, x, y, boxW, h, cls)
 
     const tone = blocked ? ' ok' : isGoal ? ' danger' : ''
@@ -69,18 +95,48 @@ function draw() {
         sketch.text(svg, x + boxW / 2, y + h + 20 + i * 14, line, blocked ? 'sub ok' : 'sub', 'middle')
     })
   })
+
+  // Fix lines go last so they sit on top.
+  const fixFg = group(svg, 'fix')
+  STEPS.forEach((_, index) => {
+    const fix = props.fixes[index]
+    if (!fix)
+      return
+    const x = left(index)
+    const wont = props.wontFix.includes(index)
+    fix.split('\n').forEach((line, i) => {
+      sketch.text(fixFg, x + boxW / 2, y + h + 56 + i * 14, i === 0 ? `→ ${line}` : line, wont ? 'sub muted' : 'sub ok', 'middle')
+    })
+  })
 }
 
 onMounted(draw)
-watch(() => [props.blocked, props.goal, props.status], draw, { deep: true })
+watch(() => [props.blocked, props.goal, props.status, props.fixes, props.wontFix], draw, { deep: true })
 </script>
 
 <template>
   <svg
     ref="svgEl"
-    class="rough-svg"
+    class="rough-svg attack-chain"
+    :class="{ 'show-fixes': showFixes }"
     :viewBox="`0 0 ${W} ${H}`"
     role="img"
     aria-label="Attack chain from SSRF to root"
   />
 </template>
+
+<style>
+.rough-svg.attack-chain .fix {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.rough-svg.attack-chain.show-fixes .fix {
+  opacity: 1;
+}
+
+.rough-svg.attack-chain .muted {
+  fill: var(--deck-muted);
+  opacity: 1;
+}
+</style>

@@ -948,6 +948,7 @@ Default-deny: empty `podSelector` plus `policyTypes: [Ingress, Egress]`. Allow D
 
 ---
 layout: default
+clicks: 1
 ---
 
 # Where runtime controls break the chain
@@ -963,11 +964,25 @@ layout: default
     4: 'blocked: RBAC denies\nreading Secrets',
     5: 'blocked: PSS restricted,\nno root, no privileged',
   }"
+  :fixes="{
+    0: 'the app\'s job: input\nvalidation, egress policy',
+    2: 'workload identity\nhides node credentials',
+    3: 'fixed in 1.32: nodes\nread only their own pods',
+  }"
+  :wont-fix="[0]"
+  :show-fixes="$clicks >= 1"
 />
 
 <!--
 
 These controls break the chain. They do not make the cluster safe.
+
+Click: what would cover the open steps.
+- 01 is not a cluster fix: the app must validate input; egress policy limits the damage
+- 03 workload identity: the metadata server hides node credentials from pods
+- 04 Node authorizer with selectors (Kubernetes 1.32+): nodes read only pods bound to them
+- Any step: audit logging and runtime detection
+- Defense in depth: no single control carries the whole story
 
 -->
 
@@ -1228,27 +1243,6 @@ columns: is-6
 
 ::note::
 Security grows with the threat model. Do not skip the basics while buying the next tool.
-
----
-layout: default
----
-
-# Revisiting the attack chain
-
-| Attack step | Blocked or detected by |
-|---|---|
-| SSRF in the app | Egress NetworkPolicy, input validation |
-| Request to the metadata API | Egress NetworkPolicy, workload identity |
-| Node credentials → API | Node authorizer, workload identity |
-| List pods, read a Secret | Least-privilege RBAC, projected tokens |
-| `exec` → root in the container | RBAC, PSA `restricted`, securityContext |
-| Any of the above | Audit logging, runtime detection |
-
-<div class="takeaway">
-
-==Defense in depth==: no single control carries the whole story.
-
-</div>
 
 ---
 layout: default
