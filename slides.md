@@ -1238,19 +1238,10 @@ align: l-lm-lm
 
 ## Pod Security Standards
 
-<div class="pss-levels">
-  <div class="pss-level is-danger">
-    <strong>Privileged</strong>
-    <span>no restrictions</span>
-  </div>
-  <div class="pss-level is-warn">
-    <strong>Baseline</strong>
-    <span>no privileged, host namespaces or <code>hostPath</code></span>
-  </div>
-  <div class="pss-level is-target">
-    <strong>Restricted</strong>
-    <span>also non-root, drop <code>ALL</code>, seccomp</span>
-  </div>
+<div class="pss-stage">
+
+<PssLevels />
+
 </div>
 
 - Per namespace, as a label:
@@ -1717,27 +1708,44 @@ layout: default
 Security grows with the threat model. Do not skip the basics while buying the next tool.
 
 ---
-layout: default
----
-
-# Summary
-
-1. ==Defaults== favor convenience over security.
-2. ==Namespaces== provide scoping, not isolation.
-3. ==Authentication, authorization and admission== are the main enforcement points.
-4. ==Assume compromise== and limit the blast radius.
-5. ==Match controls== to your threat model — and add them as it grows.
-
----
 layout: two-cols-title
-columns: is-6
+columns: is-7
+align: l-lt-lt
+clicks: 1
 ---
 
 ::title::
 
-# Resources
+# Summary<span v-click="1"> & Resources</span>
 
 ::left::
+
+<div class="lead">
+
+Kubernetes has many layers that we can control.
+
+</div>
+
+<div class="summary-list">
+
+- <span class="stage-tag s0">Stage 0</span> **Defaults** favor convenience; namespaces scope, they do not isolate
+- <span class="stage-tag s1">Stage 1</span> Every request passes **authentication, authorization, admission**
+- <span class="stage-tag s2">Stage 2</span> **Assume compromise**: limit up, sideways and out
+- <span class="stage-tag s3">Stage 3</span> Many teams need **guardrails as code**, not trust
+- <span class="stage-tag s4">Stage 4</span> Know **what you run**: digests, signatures, small images
+- <span class="stage-tag s5">Stage 5</span> **Prove and detect**: audit logs, alerts, a response, patches
+
+</div>
+
+<div class="takeaway panel">
+
+**Match controls to your threat model**, and add them as it grows.
+
+</div>
+
+::right::
+
+<div v-click="1">
 
 ## Read
 
@@ -1745,17 +1753,11 @@ columns: is-6
 - BSI IT-Grundschutz APP.4.4 Kubernetes
 - [HackerOne #341876](https://hackerone.com/reports/341876) (Shopify) and the [SCARLETEEL write-up](https://sysdig.com/blog/cloud-breach-terraform-data-theft/) (Sysdig)
 
-::right::
-
 ## Practice
 
 - [Kubernetes Goat](https://madhuakula.com/kubernetes-goat/)
 - [Bad Pods](https://github.com/BishopFox/badPods) (Bishop Fox)
 - CKS certification (Certified Kubernetes Security Specialist)
 - Your own cluster: break it, then fix it
-
-<div class="takeaway">
-
-==Questions?==
 
 </div>
