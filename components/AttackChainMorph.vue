@@ -13,17 +13,16 @@ const W = 960
 const H = 467
 const ROW_Y = 180
 const SCALE = 0.75
-// Horizontal offset that centres the map sketch in the viewBox.
-const OX = 64
-
-// Map position (box centre) per step, matching the overview map areas.
+// Map position (box centre) per step, in the flow of the attack:
+// Internet → worker A → its VM's metadata → back into worker A → API server
+// on the control plane → a pod on worker B.
 const TARGETS: [number, number][] = [
-  [470, 150], // SSRF → app pod behind the ingress
-  [75, 255], // Metadata API → host / OS
-  [700, 248], // Node credentials → kubelet
-  [250, 130], // List pods → API server
-  [260, 358], // Read Secret → cluster-wide secrets
-  [700, 140], // exec → root → runtime pod
+  [200, 130], // SSRF → pod on worker node A
+  [200, 405], // Metadata API → cloud metadata service of that VM
+  [335, 255], // Node credentials → worker node A's kubelet identity
+  [535, 150], // List pods → API server
+  [535, 260], // Read Secret → API server
+  [787, 150], // exec → root → any pod, here on worker node B
 ]
 
 function group(parent: SVGElement, cls: string) {
@@ -43,18 +42,36 @@ function draw() {
 
   // Map backdrop, drawn first so boxes sit on top.
   const map = group(svg, 'map-only')
-  map.setAttribute('transform', `translate(${OX} 0)`)
-  sketch.rect(map, 150, 30, 660, 380, 'ink-soft dashed')
-  for (const [x, label] of [[170, 'control-plane node'], [380, 'worker node'], [610, 'worker node']] as [number, string][]) {
-    sketch.rect(map, x, 62, 180, 238, 'ink-soft')
-    sketch.text(map, x + 90, 54, label, 'sub', 'middle')
-  }
-  sketch.text(map, 322, 362, 'cluster-wide: secrets', 'sub')
-  sketch.text(map, 75, 316, 'Host / OS', 'lbl', 'middle')
-  sketch.text(map, 75, 332, 'node + cloud metadata', 'sub', 'middle')
-  sketch.path(map, 'M436,458 C418,458 420,432 440,434 C442,416 470,414 478,428 C490,418 512,428 506,444 C520,446 518,462 502,460 Z', 'ink-soft')
-  sketch.text(map, 470, 448, 'Internet', 'sub', 'middle')
-  sketch.line(map, 470, 420, 470, 190, 'ink-soft')
+  sketch.rect(map, 120, 20, 795, 320, 'ink-soft dashed')
+  sketch.text(map, 132, 38, 'CLUSTER', 'zone')
+  sketch.rect(map, 135, 52, 265, 273, 'ink-soft')
+  sketch.text(map, 145, 70, 'worker node A (VM)', 'sub')
+  sketch.rect(map, 420, 52, 230, 273, 'ink-soft')
+  sketch.text(map, 430, 70, 'control-plane node', 'sub')
+  sketch.rect(map, 440, 80, 190, 235, 'ink-soft dashed')
+  sketch.text(map, 452, 96, 'API SERVER', 'zone')
+  sketch.rect(map, 670, 52, 230, 273, 'ink-soft')
+  sketch.text(map, 680, 70, 'worker node B (VM)', 'sub')
+  sketch.rect(map, 120, 352, 795, 105, 'ink-soft dashed')
+  sketch.text(map, 903, 370, 'CLOUD PROVIDER', 'zone', 'end')
+  sketch.text(map, 262, 402, 'metadata service', 'sub')
+  sketch.text(map, 262, 418, 'answers each VM', 'sub')
+  sketch.path(map, 'M26,148 C8,148 10,122 30,124 C32,106 60,104 68,118 C80,108 102,118 96,134 C110,136 108,152 92,150 Z', 'ink-soft')
+  sketch.text(map, 58, 140, 'Internet', 'sub', 'middle')
+
+  // Who accessed what, from where: the attack path between the boxes.
+  const lines = group(svg, 'map-lines')
+  sketch.arrow(lines, 104, 130, 143, 130, 'ink-danger')
+  sketch.arrow(lines, 200, 172, 200, 362, 'ink-danger')
+  sketch.text(lines, 206, 200, 'HTTP, no header', 'sub danger')
+  sketch.arrow(lines, 242, 364, 320, 298, 'ink-danger')
+  sketch.text(lines, 282, 320, 'kube-env', 'sub danger', 'end')
+  sketch.arrow(lines, 390, 248, 480, 176, 'ink-danger')
+  sketch.text(lines, 414, 206, 'as node A', 'sub danger', 'end')
+  sketch.arrow(lines, 535, 192, 535, 218, 'ink-danger')
+  sketch.arrow(lines, 590, 250, 756, 192, 'ink-danger')
+  sketch.text(lines, 676, 240, 'exec with', 'sub danger')
+  sketch.text(lines, 676, 254, 'stolen token', 'sub danger')
 
   // Row-only scaffolding: zone brackets and arrows between boxes.
   const row = group(svg, 'row-only')
@@ -77,8 +94,7 @@ function draw() {
     const x = boxLeft(index)
     const y = ROW_Y
     const isGoal = index === STEPS.length - 1
-    const [tx0, ty] = TARGETS[index]
-    const tx = tx0 + OX
+    const [tx, ty] = TARGETS[index]
     const dx = tx - (x + BOX_W / 2)
     const dy = ty - (y + BOX_H / 2)
 
@@ -144,6 +160,16 @@ onMounted(draw)
 .chain-morph.is-morphed .map-only {
   opacity: 1;
   transition-delay: 400ms;
+}
+
+.chain-morph .map-lines {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.chain-morph.is-morphed .map-lines {
+  opacity: 1;
+  transition-delay: 1200ms;
 }
 
 /* Map backdrop stays quiet: grey ink, so the boxes carry the colour. */

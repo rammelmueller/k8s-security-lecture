@@ -55,7 +55,7 @@ A screenshot feature in Shopify Exchange fetched any URL on behalf of the user �
 <AttackChainMorph class="chain-stage" :morphed="$clicks >= 1" />
 
 ::note::
-HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
+[HackerOne #341876](https://hackerone.com/reports/341876) · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
 
 <!-- 
 
