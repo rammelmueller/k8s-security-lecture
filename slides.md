@@ -1259,15 +1259,145 @@ metadata:
 PSA is admission policy, built in. Roll out `warn` and `audit` before `enforce`.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
 ---
+
+::title::
 
 # Sideways and out: NetworkPolicy
 
-<NetworkPolicyDiagram />
+::left::
+
+- Pod network is ==flat==: All pods reach all pods <span class="stage-tag s0">Stage 0</span>
+- A NetworkPolicy ==selects pods== by label: 
+  - What can a Pod reach? (Egress)
+  - What may reach a Pod? (Ingress)
+- Selected for a direction: ==everything else is dropped==
+- Allow-only and additive (like RBAC)
+- Enforced by the ==CNI==: without support, the YAML is accepted and silently ignored
+- Mostly works on L3/L4 only, some CNIs have L7 support
+- Rules are namespaced
+- `hostNetwork` pods bypass it
+
+::right::
+
+<div class="code-compact">
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: from-reservierung
+  namespace: payment
+spec:
+  podSelector:             # protects: these pods
+    matchLabels:
+      app: payment
+  policyTypes: [Ingress]   # this direction is now default-deny
+  ingress:
+    - from:                # allowed peers
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: reservierung
+      ports:
+        - port: 80
+```
+
+</div>
 
 ::note::
-Default-deny: empty `podSelector` plus `policyTypes: [Ingress, Egress]`. Allow DNS explicitly. Token and RBAC (Stage 0/1) cover the rest of *out*.
+Cilium and Calico add L7 and DNS-name rules. Cluster-wide policies for the platform team (AdminNetworkPolicy) are still evolving.
+
+---
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
+clicks: 3
+---
+
+::title::
+
+# Sideways and out: three policies
+
+::left::
+
+<NetpolSteps :step="$clicks" />
+
+::right::
+
+<div class="code-compact">
+
+<div v-if="$clicks === 0">
+
+No policy yet: ==every path is open==, including `zelte → payment` and the way out.
+
+</div>
+
+<div v-if="$clicks === 1">
+
+```yaml
+# 1-deny-all.yaml: lock payment
+kind: NetworkPolicy
+metadata: { name: deny-all, namespace: payment }
+spec:
+  podSelector: {}          # every pod in payment
+  policyTypes: [Ingress, Egress]
+```
+
+</div>
+
+<div v-if="$clicks === 2">
+
+```yaml
+# 2-from-reservierung.yaml: open one path
+kind: NetworkPolicy
+metadata: { name: from-reservierung, namespace: payment }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: reservierung
+```
+
+</div>
+
+<div v-if="$clicks === 3">
+
+```yaml
+# 3-egress.yaml: close the way out
+kind: NetworkPolicy
+metadata: { name: egress, namespace: reservierung }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:                  # DNS
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:                  # payment, nothing else
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: payment
+```
+
+</div>
+
+</div>
+
+::note::
+The attacker in reservierung still reaches payment: that path is legitimate. NetworkPolicy keeps traffic to the intended paths, nothing more.
 
 ---
 layout: default

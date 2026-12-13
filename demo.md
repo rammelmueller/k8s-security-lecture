@@ -179,3 +179,149 @@ has to be built for it. That is a fix in the Dockerfile, not in the cluster.
 ```bash
 kubectl delete pod web web-nonroot web-ok
 ```
+
+## NetworkPolicy (on "Sideways and out: three policies")
+
+Goal: the flat pod network, then three policies, one per click: lock
+`payment`, open the one legitimate path, close the way out of `reservierung`.
+
+**Cluster with Cilium** (kind's default CNI is replaced; this cluster works
+for all other demos too):
+
+```bash
+cat > kind-cilium.yaml <<'YAML'
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+nodes:
+  - role: control-plane
+  - role: worker
+YAML
+kind create cluster --config kind-cilium.yaml
+cilium install
+cilium status --wait
+cilium hubble enable            # optional: watch drops live
+```
+
+**Before the lecture:** stand-in workloads (nginx as `payment`, curl pods as
+the clients):
+
+```bash
+for ns in reservierung payment zelte; do kubectl create namespace $ns; done
+kubectl create deployment payment -n payment --image=nginx --port=80
+kubectl expose deployment payment -n payment --port=80
+for ns in reservierung zelte; do
+  kubectl run client -n $ns --image=curlimages/curl --command -- sleep infinity
+done
+c() { kubectl exec -n "$1" client -- curl -s -m 3 -o /dev/null -w "%{http_code}\n" "$2"; }
+```
+
+**Live:**
+
+0. Flat network: everything answers.
+
+   ```bash
+   c reservierung payment.payment     # 200
+   c zelte payment.payment            # 200
+   c reservierung example.com         # 200 (the way out)
+   ```
+
+1. Lock `payment` (click 1).
+
+   ```bash
+   kubectl apply -f - <<'YAML'
+   apiVersion: networking.k8s.io/v1
+   kind: NetworkPolicy
+   metadata: { name: deny-all, namespace: payment }
+   spec:
+     podSelector: {}
+     policyTypes: [Ingress, Egress]
+   YAML
+   c reservierung payment.payment     # 000: timeout, even the legit caller
+   c zelte payment.payment            # 000
+   ```
+
+2. Open one path (click 2). Policies add up: deny-all stays, this one adds an
+   allow.
+
+   ```bash
+   kubectl apply -f - <<'YAML'
+   apiVersion: networking.k8s.io/v1
+   kind: NetworkPolicy
+   metadata: { name: from-reservierung, namespace: payment }
+   spec:
+     podSelector: {}
+     policyTypes: [Ingress]
+     ingress:
+       - from:
+           - namespaceSelector:
+               matchLabels:
+                 kubernetes.io/metadata.name: reservierung
+   YAML
+   c reservierung payment.payment     # 200
+   c zelte payment.payment            # 000
+   ```
+
+3. Close the way out (click 3). First apply it **without** the DNS rule to
+   show the classic mistake, then with it.
+
+   ```bash
+   kubectl apply -f - <<'YAML'
+   apiVersion: networking.k8s.io/v1
+   kind: NetworkPolicy
+   metadata: { name: egress, namespace: reservierung }
+   spec:
+     podSelector: {}
+     policyTypes: [Egress]
+     egress:
+       - to:
+           - namespaceSelector:
+               matchLabels:
+                 kubernetes.io/metadata.name: payment
+   YAML
+   c reservierung payment.payment     # 000: the name no longer resolves
+
+   kubectl apply -f - <<'YAML'
+   apiVersion: networking.k8s.io/v1
+   kind: NetworkPolicy
+   metadata: { name: egress, namespace: reservierung }
+   spec:
+     podSelector: {}
+     policyTypes: [Egress]
+     egress:
+       - to:
+           - namespaceSelector:
+               matchLabels:
+                 kubernetes.io/metadata.name: kube-system
+             podSelector:
+               matchLabels:
+                 k8s-app: kube-dns
+         ports:
+           - { port: 53, protocol: UDP }
+           - { port: 53, protocol: TCP }
+       - to:
+           - namespaceSelector:
+               matchLabels:
+                 kubernetes.io/metadata.name: payment
+   YAML
+   c reservierung payment.payment     # 200
+   c reservierung example.com         # 000: the way out is closed
+   ```
+
+   Optional, in a second terminal: `cilium hubble port-forward &` and
+   `hubble observe --verdict DROPPED -f` shows each blocked connection.
+
+**Point to make:** the attacker in `reservierung` still reaches `payment`,
+because that path is legitimate. NetworkPolicy keeps traffic to the intended
+paths; `zelte` and the internet are out. Both ends have to allow a
+connection: egress from `reservierung` and ingress to `payment`.
+
+**Cleanup:**
+
+```bash
+kubectl delete networkpolicy --all -n payment
+kubectl delete networkpolicy --all -n reservierung
+kubectl delete pod client -n reservierung
+kubectl delete pod client -n zelte
+```
