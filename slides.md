@@ -641,7 +641,8 @@ class: k8s-map-slide
 
 ---
 layout: two-cols-title
-columns: is-6
+columns: is-5
+align: l-lt-cm
 ---
 
 ::title::
@@ -656,8 +657,6 @@ columns: is-6
 - Long-lived client certificates
 - No revocation, no MFA, no offboarding
 
-::right::
-
 ## With OIDC
 
 - The API server trusts an IdP: issuer, client ID, username and group claims
@@ -665,8 +664,52 @@ columns: is-6
 - MFA and offboarding live in the IdP
 - Managed variants: EKS access entries, AKS + Entra ID, GKE identities
 
+::right::
+
+<OidcFlow />
+
 ::note::
 Bind people through groups, not individual users.
+
+---
+layout: two-cols-title
+columns: is-7
+---
+
+::title::
+
+# Demo: anatomy of a token
+
+::left::
+
+```bash
+# a short-lived token, same JWT format as an IdP's
+TOKEN=$(kubectl create token default --duration 10m)
+echo "$TOKEN"
+
+# decode the payload: iss, aud, sub, exp
+jq -R 'split(".")[1] | gsub("-";"+") | gsub("_";"/")
+  | @base64d | fromjson' <<< "$TOKEN"
+
+# where verifiers get the signing keys
+kubectl get --raw /.well-known/openid-configuration | jq
+kubectl get --raw /openid/v1/jwks | jq
+
+# claims → user + groups (token only: no client cert)
+SERVER=$(kubectl config view --minify -o jsonpath='{..server}')
+kubectl --kubeconfig /dev/null --server "$SERVER" \
+  --insecure-skip-tls-verify --token "$TOKEN" auth whoami
+```
+
+::right::
+
+- ==Kubernetes is the issuer== here, not an IdP
+- Readable by anyone, signed by the issuer
+- Keys come from the discovery URL
+- `whoami`: claims → user + groups
+
+::note::
+Decode locally. Never paste real tokens into jwt.io.
 
 ---
 layout: default
