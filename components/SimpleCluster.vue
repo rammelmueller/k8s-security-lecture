@@ -122,7 +122,7 @@ function draw() {
     const cx = n2 + NODE_W / 2
     sketch.rect(grow, cx - 37, BASE_Y - 32, 74, 22, 'soft dashed')
     sketch.text(grow, cx, BASE_Y - 17, 'kubelet', 'sub', 'middle')
-    for (const [y, name] of [[200, 'payment'], [266, 'search']] as const) {
+    for (const [y, name] of [[200, 'payment'], [266, 'zelte']] as const) {
       sketch.ellipse(grow, cx, y, 36, 20)
       sketch.text(grow, cx, y + 4, name, 'lbl', 'middle')
     }

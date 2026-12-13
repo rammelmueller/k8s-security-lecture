@@ -129,11 +129,13 @@ The same cluster can require different controls depending on context.
 layout: default
 ---
 
-# Running example: Lieferfix
+# Running example: Wiesnly
 
-A fictional food-delivery startup. It grows through the lecture, and each stage adds a new threat.
+A fictional startup for booking Oktoberfest tables and ordering beer. It grows through the lecture, and each stage adds a new threat.
 
-<TrustTimeline />
+<div class="timeline-stage">
+  <TrustTimeline />
+</div>
 
 ::note::
 Each step adds a new trust assumption.
@@ -146,7 +148,7 @@ align: l-lm-lt
 
 ::title::
 
-# Stage 0 · A fresh cluster
+# <span class="stage-tag s0">Stage 0</span> A fresh cluster
 
 ::left::
 
@@ -283,7 +285,7 @@ align: l-lm-lt
 
 ::title::
 
-# Stage 0 · Deploying an app
+# <span class="stage-tag s0">Stage 0</span> Deploying an app
 
 ::left::
 
@@ -300,13 +302,13 @@ kubectl apply -f app.yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: shop
+  name: reservierung
   labels:
-    app: shop
+    app: reservierung
 spec:
   containers:
-    - name: shop
-      image: lieferfix/shop:latest
+    - name: reservierung
+      image: wiesnly/reservierung:latest
 ```
 
 <div class="takeaway">
@@ -338,7 +340,7 @@ columns: is-6
 ## Demo: from inside the pod
 
 ```bash
-kubectl exec -it shop -- sh
+kubectl exec -it reservierung -- sh
 
 cd /var/run/secrets/kubernetes.io/serviceaccount
 API=https://kubernetes.default.svc
@@ -376,18 +378,18 @@ columns: is-6
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: shop
+  name: reservierung
 automountServiceAccountToken: false
 ---
 apiVersion: v1
 kind: Pod
 metadata:
-  name: shop
+  name: reservierung
 spec:
-  serviceAccountName: shop
+  serviceAccountName: reservierung
   containers:
-  - name: shop
-    image: lieferfix/shop:latest
+  - name: reservierung
+    image: wiesnly/reservierung:latest
 ```
 
 ---
@@ -398,7 +400,7 @@ align: l-lm-lt
 
 ::title::
 
-# Stage 0 · Showing it to a colleague
+# <span class="stage-tag s0">Stage 0</span> Showing it to a colleague
 
 ::left::
 
@@ -411,11 +413,11 @@ align: l-lm-lt
 apiVersion: v1
 kind: Service
 metadata:
-  name: shop
+  name: reservierung
 spec:
   type: NodePort
   selector:
-    app: shop
+    app: reservierung
   ports:
     - port: 80
       nodePort: 30080
@@ -461,7 +463,7 @@ align: l-lm-lt
 
 ::title::
 
-# Stage 0 · The cluster grows
+# <span class="stage-tag s0">Stage 0</span> The cluster grows
 
 ::left::
 
@@ -472,7 +474,7 @@ align: l-lm-lt
 ## What changed
 
 - A second node joins the cluster
-- More apps: `payment`, `search`
+- More apps: `payment`, `zelte`
 - A second developer, same API server
 
 ## Time to organize
@@ -548,8 +550,8 @@ columns: is-6
 ## Escaping the namespace
 
 ```bash
-# shop talks to payment
-kubectl exec -n shop deploy/shop -- \
+# reservierung talks to payment
+kubectl exec -n reservierung deploy/reservierung -- \
   curl payment.payment.svc.cluster.local
 
 # privileged + hostPID
@@ -694,12 +696,12 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Stage 1 · Going live
+# <span class="stage-tag s1">Stage 1</span> Going live
 
 <K8sOverview :active="['access', 'network', 'control', 'internet', 'admission']" />
 
 ::note::
-"We're on the internet now." The outside world is hostile.
+"We're on the internet now." Payment data, an enormous peak load every September, and a hostile outside world.
 
 ---
 layout: two-cols-title
@@ -810,7 +812,7 @@ layout: default
 - Built-in protection: you cannot grant rights you do not have — unless you have `escalate` or `bind`
 
 ::note::
-`kubectl auth can-i ... --as=jane --as-group=team-shop` is the fastest review tool.
+`kubectl auth can-i ... --as=jane --as-group=team-reservierung` is the fastest review tool.
 
 ---
 layout: two-cols-title
@@ -883,7 +885,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Stage 2 · Assume breach
+# <span class="stage-tag s2">Stage 2</span> Assume breach
 
 <K8sOverview :active="['runtime', 'network', 'admission', 'access']" />
 
@@ -1016,7 +1018,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Stage 3 · More teams on one platform
+# <span class="stage-tag s3">Stage 3</span> More teams on one platform
 
 <K8sOverview :active="['tenancy', 'admission', 'access']" />
 
@@ -1078,7 +1080,7 @@ columns: is-6
 
 ## Team access
 
-- OIDC group `team-shop` → RoleBinding to `edit` in namespace `shop`
+- OIDC group `team-reservierung` → RoleBinding to `edit` in namespace `reservierung`
 - ResourceQuota and LimitRange protect the platform from noisy neighbours
 - Platform team provides safe defaults; teams do not hand-roll ClusterRoles
 
@@ -1097,7 +1099,7 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Stage 4 · Trusting what you run
+# <span class="stage-tag s4">Stage 4</span> Trusting what you run
 
 <K8sOverview :active="['supply', 'admission', 'access']" />
 
@@ -1166,7 +1168,7 @@ columns: is-6
 - Distroless, Chainguard, or `scratch`
 - No shell, no package manager
 - Fewer CVEs and smaller rebuilds
-- Pairs well with `readOnlyRootFilesystem` (Stage 2)
+- Pairs well with `readOnlyRootFilesystem` <span class="stage-tag s2">Stage 2</span>
 
 ::right::
 
@@ -1174,7 +1176,7 @@ columns: is-6
 
 - Private registry or pull-through cache
 - `imagePullSecrets` handled by the platform
-- "Only our registry" as an admission policy (Stage 3)
+- "Only our registry" as an admission policy <span class="stage-tag s3">Stage 3</span>
 - CI identity via OIDC federation instead of stored cloud keys
 
 ---
@@ -1182,12 +1184,12 @@ layout: default
 class: k8s-map-slide
 ---
 
-# Stage 5 · Prove and detect
+# <span class="stage-tag s5">Stage 5</span> Prove and detect
 
 <K8sOverview :active="['cross', 'host', 'runtime']" />
 
 ::note::
-"Auditors ask for proof. An incident asks what happened at 3 a.m." Prevention will fail.
+"The City of Munich and the big breweries want proof. An incident asks what happened at 3 a.m." Prevention will fail.
 
 ---
 layout: default
@@ -1251,6 +1253,7 @@ columns: is-6
 
 ## Soft vs. hard multi-tenancy
 
+- Tent operators upload their own extensions, e.g. menus
 - Namespaces plus guardrails are enough for colleagues
 - Not for attackers: the kernel is shared
 - Sandboxed runtimes via `RuntimeClass`: gVisor, Kata

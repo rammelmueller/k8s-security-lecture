@@ -15,6 +15,14 @@
   --deck-danger: #b42318;
   --deck-write: #c45c0e;
   --deck-ok: #1a7f37;
+
+  /* Stage colours: burnt orange (exposed) to green (hardened). */
+  --deck-stage-0: #c2410c;
+  --deck-stage-1: #a16207;
+  --deck-stage-2: #5f7f12;
+  --deck-stage-3: #3f7f1f;
+  --deck-stage-4: #15803d;
+  --deck-stage-5: #166534;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
   --deck-paper: #f6f8fa;
@@ -350,6 +358,18 @@
   bottom: 3rem;
 }
 
+/* Slide 5: centre the Lieferfix timeline below the intro line. */
+.slidev-layout .timeline-stage {
+  position: absolute;
+  left: 3.5rem;
+  right: 3.5rem;
+  top: 9rem;
+  bottom: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .slidev-layout .context-icon {
   font-size: 1.6rem;
   line-height: 1;
@@ -390,3 +410,35 @@
   font-size: 0.8rem;
   color: var(--deck-muted);
 }
+
+/* Stage badge: a "tape strip" (light tint of the stage colour, slightly
+   tilted, torn ends via clip-path) used in titles, the overview timeline and
+   back-references. Add s0 … s5 for the stage colour. */
+.slidev-layout .stage-tag {
+  --stage-color: var(--deck-accent);
+  display: inline-block;
+  padding: 0.3em 0.7em;
+  font-family: var(--deck-font-mono);
+  font-size: 0.75em;
+  font-weight: 500;
+  line-height: 1.1;
+  vertical-align: 0.05em;
+  color: color-mix(in srgb, var(--stage-color) 70%, var(--deck-ink));
+  background: color-mix(in srgb, var(--stage-color) 26%, var(--deck-paper));
+  clip-path: polygon(0% 3%, 100% 0%, 99.2% 18%, 100% 37%, 99% 58%, 99.8% 79%, 99.2% 100%,
+    0.6% 97%, 0% 81%, 1% 62%, 0.2% 41%, 1% 20%);
+  transform: rotate(-1.5deg);
+}
+
+.slidev-layout h1 .stage-tag {
+  font-size: 0.6em;
+  margin-right: 0.45em;
+  vertical-align: 0.2em;
+}
+
+.stage-tag.s0, .tag.s0 { --stage-color: var(--deck-stage-0); }
+.stage-tag.s1, .tag.s1 { --stage-color: var(--deck-stage-1); }
+.stage-tag.s2, .tag.s2 { --stage-color: var(--deck-stage-2); }
+.stage-tag.s3, .tag.s3 { --stage-color: var(--deck-stage-3); }
+.stage-tag.s4, .tag.s4 { --stage-color: var(--deck-stage-4); }
+.stage-tag.s5, .tag.s5 { --stage-color: var(--deck-stage-5); }
