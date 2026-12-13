@@ -1134,8 +1134,40 @@ layout: default
 
 <IsolationStack />
 
+<div class="grid grid-cols-2 gap-x-10 isolation-levers">
+<div>
+
+- **Linux namespaces** hide, but root stays UID 0 on the node → `hostUsers: false`
+- **cgroups** only limit what you set → `resources.limits`
+- **Capabilities**: 14 granted by default → `drop: [ALL]`
+
+</div>
+<div>
+
+- **seccomp**: Kubernetes default is *Unconfined* → `RuntimeDefault`
+- **AppArmor / SELinux**: profile comes from the node, keep it enabled
+- **Kernel**: patch nodes; sandboxes for untrusted code (Outlook)
+
+</div>
+</div>
+
 ::note::
 Container isolation is Linux isolation. The kernel is shared.
+
+<!--
+Storyline:
+
+1. Back to the attacker in reservierung. They have a shell. What actually stands between this process and the node?
+2. A container is not a box, it is an ordinary Linux process with a few kernel features switched on. Walk the boxes left to right:
+   - Linux namespaces: what the process sees (its own PIDs, network, filesystem). Not the Kubernetes namespaces from RBAC. They hide things but do not change who you are: root inside is UID 0 on the node, unless user namespaces remap it (hostUsers: false).
+   - cgroups: how much it may use. Without limits, one pod can starve the node, which is attractive on Oktoberfest Saturday.
+   - Capabilities: root's powers split into pieces. The runtime still hands out 14 by default, so drop ALL.
+   - seccomp: which syscalls are allowed. Kubernetes runs pods Unconfined unless you ask for RuntimeDefault.
+   - AppArmor / SELinux: which files and ports, enforced by the node's profile.
+3. Punchline (red bar): all of these are features of one kernel, shared by every pod on the node. A single kernel bug walks through every layer at once.
+4. So: make each layer as tight as possible, patch the nodes, and for truly untrusted code use a sandbox with its own kernel (gVisor, Kata; Outlook).
+5. Transition: the layers only help if a pod spec doesn't switch them off. That is the next slide: dangerous pod fields.
+-->
 
 ---
 layout: default

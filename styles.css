@@ -530,3 +530,7 @@
 .slidev-layout .pss-level.is-target strong {
   color: var(--deck-ok);
 }
+
+.slidev-layout .isolation-levers code {
+  white-space: nowrap;
+}

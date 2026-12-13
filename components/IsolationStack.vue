@@ -4,15 +4,13 @@ import { createSketch } from './rough'
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const W = 900
-const H = 330
+const H = 204
 const layers = [
-  ['Pod / container', 'the workload', 'ink soft-fill'],
-  ['Linux namespaces', 'pid · net · mnt · user', 'ink'],
-  ['cgroups', 'CPU / memory limits', 'ink'],
-  ['capabilities', 'drop ALL', 'ink'],
-  ['seccomp', 'allowed syscalls', 'ink'],
-  ['AppArmor / SELinux', 'mandatory access control', 'ink'],
-  ['shared Linux kernel', 'kernel exploit = container escape', 'ink danger-fill'],
+  ['Linux namespaces', 'pid · net · mnt · user'],
+  ['cgroups', 'how much it uses'],
+  ['Capabilities', 'which root powers'],
+  ['seccomp', 'which syscalls'],
+  ['AppArmor / SELinux', 'which files, ports'],
 ]
 
 function draw() {
@@ -23,14 +21,21 @@ function draw() {
   svg.replaceChildren()
   const sketch = createSketch(svg, 59)
 
-  layers.forEach(([title, sub, cls], index) => {
-    const y = 8 + index * 42
-    sketch.rect(svg, 80, y, 740, 30, cls)
-    sketch.text(svg, 100, y + 20, title, 'lbl')
-    sketch.text(svg, 800, y + 20, sub, 'sub', 'end')
+  sketch.rect(svg, 20, 8, 860, 40, 'ink soft-fill')
+  sketch.text(svg, 450, 33, 'container process: >_ attacker shell in reservierung', 'lbl', 'middle')
+
+  const gap = 12
+  const bw = (860 - gap * (layers.length - 1)) / layers.length
+  layers.forEach(([title, sub], index) => {
+    const x = 20 + index * (bw + gap)
+    sketch.rect(svg, x, 66, bw, 58, 'ink')
+    sketch.text(svg, x + bw / 2, 91, title, 'lbl', 'middle')
+    sketch.text(svg, x + bw / 2, 111, sub, 'sub', 'middle')
   })
 
-  sketch.text(svg, 450, 320, 'root in the container = UID 0 on the node', 'sub danger', 'middle')
+  sketch.rect(svg, 20, 142, 860, 52, 'ink-danger danger-fill')
+  sketch.text(svg, 450, 165, 'one shared Linux kernel for every pod on the node', 'lbl danger', 'middle')
+  sketch.text(svg, 450, 184, 'a kernel bug crosses all layers above', 'sub danger', 'middle')
 }
 
 onMounted(draw)
@@ -42,6 +47,6 @@ onMounted(draw)
     class="rough-svg"
     :viewBox="`0 0 ${W} ${H}`"
     role="img"
-    aria-label="Container isolation layers"
+    aria-label="Container isolation layers on a shared kernel"
   />
 </template>
