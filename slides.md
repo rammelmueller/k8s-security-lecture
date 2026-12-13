@@ -36,6 +36,8 @@ layout: default
 
 # The Shopify incident (2018)
 
+<div v-click.hide>
+
 <div class="lead">
 
 One SSRF bug ended in ==root on Shopify's containers==.
@@ -48,12 +50,18 @@ A screenshot feature in Shopify Exchange fetched any URL on behalf of the user �
 
 </div>
 
-<div class="chain-stage">
-<AttackChain goal />
 </div>
+
+<AttackChainMorph class="chain-morph-stage" :morphed="$clicks >= 1" />
 
 ::note::
 HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
+
+<!-- 
+
+- SSRF über Screenshot issue
+
+ -->
 
 ---
 layout: default
@@ -67,43 +75,6 @@ class: k8s-map-slide
 ::note::
 Each attack step landed in a different area — and each area is a place to defend.
 
----
-layout: two-cols-title
-columns: is-6
----
-
-::title::
-
-# Scope of this lecture
-
-::left::
-
-## Covered today
-
-- Control plane and API
-- Access management
-- Multi-tenancy
-- Admission
-- Networking
-- Runtime and pod security
-- Supply chain and registry
-- Host / OS
-- Cross-cutting: secrets, audit, encryption, HA
-
-::right::
-
-## Mentioned only
-
-- Host / OS internals: boot, TPM, TEE
-- Encryption in use
-- High availability
-- A full BSI / NIS2 / DORA audit
-
-<div class="small">
-
-These come up only where they change the security model.
-
-</div>
 
 ---
 layout: default
@@ -143,34 +114,75 @@ A fictional food-delivery startup. It grows through the lecture, and each stage 
 Each step adds a new trust assumption.
 
 ---
-layout: default
-class: k8s-map-slide
+layout: two-cols-title
+columns: is-6
 ---
+
+::title::
 
 # Stage 0 · A fresh cluster
 
-<K8sOverview :active="['access', 'control', 'cross']" />
+::left::
+
+<SimpleCluster :step="0" />
+
+::right::
+
+## What we have
+
+- One node: API server, kubelet, container runtime
+- Images are pulled from public registries
+- No policies, no network rules, no other users
+
+## How we talk to it
+
+- `kubectl` and a kubeconfig file
+- Setup hands out `admin.conf` with a client certificate
+- That certificate is ==cluster-admin==: root for the whole cluster
 
 ::note::
 "It works on my cluster!" — one developer, `kind create cluster`, everything trusted.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-5
 ---
 
-# Defaults and shortcuts in a fresh cluster
+::title::
 
-| Default or shortcut | Why it hurts |
-|---|---|
-| `admin.conf` shared in chat | Long-lived cluster-admin for everyone |
-| ServiceAccount token mounted in every pod | Free API identity for any process |
-| NodePort as the front door | Open on every node |
-| Flat pod network | Any pod reaches any pod |
-| Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
-| `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
+# The life of an API request
 
-::note::
-None of these is a bug. They are optimizations for getting started.
+::left::
+
+<RequestPipeline />
+
+::right::
+
+- A request passes up to ==three checkpoints==
+  - Authentication: who are you?
+  - Authorization: may you do this?
+  - Admission: is this OK?
+- Reads stop after authorization
+
+<div class="path-code">
+
+```bash
+kubectl get pods
+# GET /api/v1/namespaces/default/pods
+```
+
+</div>
+
+- Writes continue through admission into etcd
+
+<div class="path-code write">
+
+```bash
+kubectl apply -f app.yaml
+# POST /api/v1/namespaces/default/pods
+```
+
+</div>
 
 ---
 layout: two-cols-title
@@ -205,17 +217,108 @@ columns: is-6
 No user objects. No password database. Just signed claims.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
 ---
+
+::title::
+
+# Demo: who am I?
+
+::left::
+
+```bash
+kubectl config view --minify
+
+kubectl config view --raw --minify \
+  -o jsonpath='{..client-certificate-data}' \
+  | base64 -d | openssl x509 -noout -subject -enddate
+
+kubectl auth whoami
+kubectl auth can-i --list
+```
+
+::right::
+
+- `view` hides the keys, `--raw` shows them
+- The certificate subject is the identity: `CN` = user, `O` = group
+- `notAfter`: valid for a year, no way to revoke it earlier
+- `whoami` asks the API server who it thinks you are
+- `can-i --list`: everything, everywhere
+
+::note::
+"This is who I am" and "this is what I can do" are the two questions to ask first.
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# Stage 0 · Deploying an app
+
+::left::
+
+<SimpleCluster :step="1" />
+
+::right::
+
+```bash
+kubectl apply -f app.yaml
+```
+
+```yaml
+# app.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shop
+  labels:
+    app: shop
+spec:
+  containers:
+    - name: shop
+      image: lieferfix/shop:latest
+```
+
+<div class="takeaway">
+
+No ServiceAccount in the manifest — ==the pod gets one anyway==.
+
+</div>
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
 
 # ServiceAccounts and pod tokens
 
+::left::
+
 - Every namespace has a `default` ServiceAccount
-- Every pod gets a token at `/var/run/secrets/kubernetes.io/serviceaccount/token`
-- The pod finds the API via `KUBERNETES_SERVICE_HOST` / `KUBERNETES_SERVICE_PORT`
-- Since 1.22: ==projected tokens== — time-limited, audience-bound, bound to the pod
-- Up to 1.23: Secret-backed tokens that never expired were created automatically
-- The `default` SA has almost no rights — until someone binds rights to it
+- Every pod runs as one: `default`, unless you say otherwise
+- Its token is mounted into the pod as a file
+- The pod finds the API via `KUBERNETES_SERVICE_HOST`
+- ==Projected tokens==: time-limited, audience-bound, bound to the pod
+- `default` has almost no rights — until someone binds rights to it
+
+::right::
+
+## Demo: from inside the pod
+
+```bash
+kubectl exec -it shop -- sh
+
+cd /var/run/secrets/kubernetes.io/serviceaccount
+API=https://kubernetes.default.svc
+curl --cacert ca.crt \
+  -H "Authorization: Bearer $(cat token)" \
+  $API/api/v1/namespaces/default/pods
+```
 
 <div class="takeaway">
 
@@ -230,48 +333,78 @@ columns: is-6
 
 ::title::
 
-# Service types and Secrets
+# Stage 0 · Showing it to a colleague
 
 ::left::
 
-## Service types
-
-- `ClusterIP`: internal only
-- `NodePort`: a port (30000–32767) on ==every== node
-- `LoadBalancer`: cloud load balancer, often public by default
-- NodePort is the shortcut that ends up exposing everything
+<SimpleCluster :step="2" />
 
 ::right::
 
-## Secrets
+```yaml
+# service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  type: NodePort
+  selector:
+    app: shop
+  ports:
+    - port: 80
+      nodePort: 30080
+```
 
-- base64 is encoding, ==not encryption==
-- Stored unencrypted in etcd by default
-- `get` / `list` on Secrets in a namespace reads all of them
-- Anyone who can create pods there can mount them
+```bash
+kubectl apply -f service.yaml
+curl http://<node-ip>:30080
+```
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# NodePort: what did we just open?
+
+::left::
+
+## What NodePort does
+
+- Opens a port (30000–32767) on ==every== node, on every interface
+- Anyone who reaches a node reaches the app — not just your colleague
+- No TLS and no authentication in front of the app
+- Bypasses ingress, WAF and central access logs
+- `LoadBalancer` builds on NodePort and is often public by default
+
+::right::
+
+## Alternatives
+
+- `ClusterIP`: internal only, the default
+- `kubectl port-forward`: tunnels through the API server — authenticated and authorized
+- Ingress or Gateway: one controlled entry point with TLS
 
 ---
 layout: default
 ---
 
-# Demo: identities in kubeconfig and pods
+# Defaults and shortcuts in a fresh cluster
 
-```bash
-kubectl config view --raw
-openssl x509 -in admin.crt -text -noout
-kubectl auth can-i --list
-```
-
-From inside a pod:
-
-```bash
-cat /var/run/secrets/kubernetes.io/serviceaccount/token
-curl -k -H "Authorization: Bearer $TOKEN" \
-  https://kubernetes.default.svc/api/v1/namespaces/shop/pods
-```
+| Default or shortcut | Why it hurts |
+|---|---|
+| `admin.conf` shared in chat | Long-lived cluster-admin for everyone |
+| ServiceAccount token mounted in every pod | Free API identity for any process |
+| NodePort as the front door | Open on every node |
+| Flat pod network | Any pod reaches any pod |
+| Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
+| `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
 
 ::note::
-"This is who I am" and "this is what I can do" are the two questions to ask first.
+None of these is a bug. They are optimizations for getting started.
 
 ---
 layout: default
@@ -315,6 +448,17 @@ columns: is-6
 
 ::note::
 Cluster-scoped resources: `kubectl api-resources --namespaced=false`.
+
+---
+layout: default
+---
+
+# Secrets
+
+- base64 is encoding, ==not encryption==
+- Stored unencrypted in etcd by default
+- `get` / `list` on Secrets in a namespace reads all of them
+- Anyone who can create pods there can mount them
 
 ---
 layout: default
@@ -381,27 +525,6 @@ layout: default
 A namespace is a folder, not a wall. Next: what happens when a pod talks to the API?
 
 </div>
-
----
-layout: two-cols-title
-columns: is-5
----
-
-::title::
-
-# The path of an API request
-
-::left::
-
-<RequestPipeline />
-
-::right::
-
-- Every request passes three checkpoints: ==who are you? may you? is this OK?==
-- Reads stop after authorization
-- Writes continue through admission into etcd
-- After etcd, everything is data until a controller acts
-- The kubelet turns the decision into processes
 
 ---
 layout: default

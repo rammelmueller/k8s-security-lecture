@@ -13,6 +13,7 @@
 
   --deck-accent: #0163a5;
   --deck-danger: #b42318;
+  --deck-write: #7047b8;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
   --deck-paper: #f6f8fa;
@@ -141,6 +142,19 @@
   margin: 0;
 }
 
+/* Code example under a bullet; left border marks the read or write path. */
+.slidev-layout .path-code {
+  margin: 0.2rem 0 1.4rem 1.4rem;
+}
+
+.slidev-layout .path-code pre.shiki {
+  border-left: 3px solid var(--deck-accent);
+}
+
+.slidev-layout .path-code.write pre.shiki {
+  border-left-color: var(--deck-write);
+}
+
 /* Opening hook sentence + muted context line under the title. */
 .slidev-layout .lead p {
   font-size: 1.3rem;
@@ -154,8 +168,14 @@
   color: var(--deck-muted);
 }
 
-.slidev-layout .chain-stage {
-  margin-top: 3.5rem;
+/* Full-height stage for the morphing chain (slide 2). */
+.slidev-layout .chain-morph-stage {
+  position: absolute;
+  left: 3.5rem;
+  right: 3.5rem;
+  top: 5rem;
+  height: calc(100% - 8rem);
+  width: auto;
 }
 
 .k8s-map-slide h1 {
@@ -230,6 +250,16 @@
   stroke: var(--deck-accent);
   stroke-linecap: round;
   opacity: 0.55;
+}
+
+.rough-svg .ink-write path {
+  fill: none;
+  stroke: var(--deck-write);
+  stroke-linecap: round;
+}
+
+.rough-svg .write {
+  fill: var(--deck-write);
 }
 
 .rough-svg .ink-danger path {
