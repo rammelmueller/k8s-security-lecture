@@ -392,24 +392,6 @@ columns: is-6
 - Ingress or Gateway: one controlled entry point with TLS
 
 ---
-layout: default
----
-
-# Defaults and shortcuts in a fresh cluster
-
-| Default or shortcut | Why it hurts |
-|---|---|
-| `admin.conf` shared in chat | Long-lived cluster-admin for everyone |
-| ServiceAccount token mounted in every pod | Free API identity for any process |
-| NodePort as the front door | Open on every node |
-| Flat pod network | Any pod reaches any pod |
-| Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
-| `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
-
-::note::
-None of these is a bug. They are optimizations for getting started.
-
----
 layout: two-cols-title
 columns: is-7
 align: l-lm-lt
@@ -475,18 +457,6 @@ Cluster-scoped resources: `kubectl api-resources --namespaced=false`.
 layout: default
 ---
 
-# Secrets
-
-- base64 is encoding, ==not encryption==
-- Stored unencrypted in etcd by default
-- `get` / `list` on Secrets in a namespace reads all of them
-- Reads never reach admission: ==only RBAC guards Secrets==
-- Anyone who can create pods there can mount them
-
----
-layout: default
----
-
 # Kubernetes vs. Linux namespaces
 
 <NamespaceWall />
@@ -545,9 +515,117 @@ layout: default
 
 <div class="takeaway">
 
-A namespace is a folder, not a wall. Next: what happens when a pod talks to the API?
+A namespace is a folder, not a wall.
 
 </div>
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# Secrets
+
+::left::
+
+## What a Secret is
+
+- `payment` needs a database password
+- A Secret holds it; pods get it as a file or env var
+- Looks protected: values hidden in `describe`
+
+## What it is not
+
+- base64 is encoding, ==not encryption==
+- etcd stores it in plain text by default
+- Reads never reach admission: ==only RBAC guards Secrets==
+
+::right::
+
+## Demo: find the password
+
+```bash
+kubectl create secret generic db -n payment \
+  --from-literal=password=s3cr3t
+
+# "encrypted"?
+kubectl get secret db -n payment \
+  -o jsonpath='{.data.password}' | base64 -d
+
+# what etcd stores
+kubectl exec -n kube-system etcd-kind-control-plane -- \
+  etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt \
+  --cert /etc/kubernetes/pki/etcd/server.crt \
+  --key /etc/kubernetes/pki/etcd/server.key \
+  get /registry/secrets/payment/db | strings
+```
+
+::note::
+Encryption at rest comes later: `EncryptionConfiguration` with a KMS provider.
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# Secrets and namespaces
+
+::left::
+
+- A Secret lives in ==one namespace==
+- Pods can only reference Secrets in their own namespace
+- In etcd, the namespace is just part of the key: `/registry/secrets/payment/db`
+- `get` / `list` Secrets in a namespace reads all of them
+- Pod creators can ==mount every Secret== there
+
+<div class="takeaway">
+
+The namespace scopes the name, not who can read it.
+
+</div>
+
+::right::
+
+```yaml
+# peek.yaml — needs no Secret permissions
+apiVersion: v1
+kind: Pod
+metadata:
+  name: peek
+  namespace: payment
+spec:
+  containers:
+  - name: peek
+    image: busybox
+    command: ["cat", "/s/password"]
+    volumeMounts:
+    - { name: s, mountPath: /s }
+  volumes:
+  - name: s
+    secret: { secretName: db }
+```
+
+---
+layout: default
+---
+
+# Defaults and shortcuts in a fresh cluster
+
+| Default or shortcut | Why it hurts |
+|---|---|
+| `admin.conf` shared in chat | Long-lived cluster-admin for everyone |
+| ServiceAccount token mounted in every pod | Free API identity for any process |
+| NodePort as the front door | Open on every node |
+| Flat pod network | Any pod reaches any pod |
+| Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
+| `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
+
+::note::
+None of these is a bug. They are optimizations for getting started.
 
 ---
 layout: default
