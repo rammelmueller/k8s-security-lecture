@@ -983,7 +983,7 @@ columns: is-6
 layout: two-cols-title
 columns: is-6
 align: l-lm-lm
-clicks: 1
+clicks: 2
 ---
 
 ::title::
@@ -992,7 +992,7 @@ clicks: 1
 
 ::left::
 
-<FrontDoorFlow :automated="$clicks >= 1" />
+<FrontDoorFlow :automated="$clicks >= 1" :encrypted="$clicks >= 2" />
 
 ::right::
 
@@ -1020,7 +1020,7 @@ spec:
 ```
 
 </div>
-<div v-if="$clicks >= 1">
+<div v-if="$clicks === 1">
 
 ```yaml {5-6}
 apiVersion: networking.k8s.io/v1
@@ -1044,6 +1044,37 @@ spec:
 ```
 
 </div>
+<div v-if="$clicks >= 2">
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiesnly
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  tls:
+  - hosts: [wiesnly.de]
+    secretName: wiesnly-tls
+  rules:
+  - host: wiesnly.de
+    http:
+      paths:
+      - path: /reservierung
+        pathType: Prefix
+        backend:
+          service: { name: reservierung, port: { number: 80 } }
+```
+
+</div>
+
+</div>
+
+<div v-click="2">
+
+- Encrypt inside too, no passthrough: a mesh or the CNI
+- Linkerd, Istio: mTLS + identity · Cilium: WireGuard between nodes
 
 </div>
 

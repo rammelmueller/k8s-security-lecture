@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // The front door, set up: the customer's HTTPS ends at the ingress
 // controller. With `automated`, the certificate Secret and cert-manager fade
-// in. From the controller to the pods it is plain HTTP by default.
+// in. From the controller to the pods it is plain HTTP by default; with
+// `encrypted`, that hop turns green (mesh mTLS or Cilium).
 import { onMounted, ref } from 'vue'
 import { createSketch } from './rough'
 
-defineProps<{ automated?: boolean }>()
+defineProps<{ automated?: boolean, encrypted?: boolean }>()
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const W = 520
@@ -58,10 +59,19 @@ function draw() {
   sketch.text(svg, 440, 142, 'reservierung', 'lbl', 'middle')
   sketch.ellipse(svg, 440, 226, 58, 22)
   sketch.text(svg, 440, 230, 'payment', 'lbl', 'middle')
-  sketch.arrow(svg, 318, 142, 378, 138, 'ink-write')
-  sketch.arrow(svg, 318, 172, 384, 218, 'ink-write')
-  sketch.text(svg, 252, 214, 'plain HTTP', 'lbl write', 'middle')
-  sketch.text(svg, 252, 230, 'inside the cluster', 'sub write', 'middle')
+  // Same hop twice: plain by default, encrypted (mesh or CNI) on the click.
+  for (const [cls, ink, label, detail, textCls] of [
+    ['plain', 'ink-write', 'plain HTTP', 'inside the cluster', 'write'],
+    ['enc', 'ink-ok', 'encrypted', 'mesh mTLS or Cilium', 'ok'],
+  ]) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    g.setAttribute('class', cls)
+    svg.appendChild(g)
+    sketch.arrow(g, 318, 142, 378, 138, ink)
+    sketch.arrow(g, 318, 172, 384, 218, ink)
+    sketch.text(g, 252, 214, label, `lbl ${textCls}`, 'middle')
+    sketch.text(g, 252, 230, detail, `sub ${textCls}`, 'middle')
+  }
 }
 
 onMounted(draw)
@@ -71,7 +81,7 @@ onMounted(draw)
   <svg
     ref="svgEl"
     class="rough-svg front-door-flow"
-    :class="{ 'is-automated': automated }"
+    :class="{ 'is-automated': automated, 'is-encrypted': encrypted }"
     :viewBox="`0 0 ${W} ${H}`"
     role="img"
     aria-label="HTTPS from the customer ends at the ingress controller; cert-manager renews its certificate; plain HTTP to the pods"
@@ -85,6 +95,20 @@ onMounted(draw)
 }
 
 .rough-svg.front-door-flow.is-automated .auto {
+  opacity: 1;
+}
+
+.rough-svg.front-door-flow .plain,
+.rough-svg.front-door-flow .enc {
+  transition: opacity 0.4s ease;
+}
+
+.rough-svg.front-door-flow .enc,
+.rough-svg.front-door-flow.is-encrypted .plain {
+  opacity: 0;
+}
+
+.rough-svg.front-door-flow.is-encrypted .enc {
   opacity: 1;
 }
 </style>
