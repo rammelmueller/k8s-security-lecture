@@ -197,7 +197,7 @@ columns: is-6
 - `clusters`: server URL and CA
 - `users`: credentials
 - `contexts`: cluster + user + namespace
-- Client certificates: ==CN = username, O = groups==
+- Client certificates: CN = username, O = groups
 - The API server trusts what the certificate says
 
 ::right::
@@ -207,7 +207,8 @@ columns: is-6
 - ==No revocation==: a leaked cert stays valid until expiry or CA rotation
 - kubeadm certificates are valid for one year
 - `system:masters` ==bypasses RBAC completely==
-- Since kubeadm 1.29: `admin.conf` → `kubeadm:cluster-admins`, `super-admin.conf` → `system:masters`
+- Since kubeadm 1.29: `admin.conf` → group `kubeadm:cluster-admins`
+- Break-glass only: `super-admin.conf` → `system:masters`
 - In practice, everyone gets a copy
 
 ::note::
@@ -655,7 +656,7 @@ layout: default
 | NodePort as the front door | Open on every node |
 | Flat pod network | Any pod reaches any pod |
 | Secrets unencrypted in etcd | base64 only; `get` / `list` reveals the contents |
-| `:latest`, root, no limits | Mutable, privileged, noisy neighbours |
+| `:latest`, root, no limits | Mutable, privileged, noisy neighbors |
 
 ::note::
 None of these is a bug. They are optimizations for getting started.
@@ -910,7 +911,7 @@ columns: is-6
 
 ::title::
 
-# <span class="stage-tag s1">Stage 1</span> One front door: Reverse Proxy
+# One front door: Reverse Proxy
 
 ::left::
 
@@ -951,13 +952,13 @@ columns: is-6
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 clicks: 2
 ---
 
 ::title::
 
-# <span class="stage-tag s1">Stage 1</span> TLS at the front door
+# TLS at the front door
 
 ::left::
 
@@ -1065,12 +1066,12 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
 
-# <span class="stage-tag s2">Stage 2</span> A shell in reservierung
+# A shell in reservierung
 
 ::left::
 
@@ -1218,12 +1219,12 @@ kubectl run web-ok \
 </div>
 
 ::note::
-User namespaces (`hostUsers: false`, on by default since Kubernetes 1.33) make root in the pod an unprivileged user on the node. Needs runtime and kernel support.
+User namespaces (`hostUsers: false`) map root in the pod to an unprivileged user on the node.
 
 ---
 layout: two-cols-title
 columns: is-5
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1261,7 +1262,7 @@ PSA is admission policy, built in. Roll out `warn` and `audit` before `enforce`.
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1270,8 +1271,8 @@ align: l-lm-lm
 
 ::left::
 
-- Pod network is ==flat==: All pods reach all pods <span class="stage-tag s0">Stage 0</span>
-- A NetworkPolicy ==selects pods== by label: 
+- Pod network is flat: All pods reach all pods <span class="stage-tag s0">Stage 0</span>
+- A NetworkPolicy selects pods by label: 
   - What can a Pod reach? (Egress)
   - What may reach a Pod? (Ingress)
 - Selected for a direction: ==everything else is dropped==
@@ -1313,7 +1314,7 @@ Cilium and Calico add L7 and DNS-name rules. Cluster-wide policies for the platf
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 clicks: 3
 ---
 
@@ -1426,6 +1427,9 @@ clicks: 1
   :show-fixes="$clicks >= 1"
 />
 
+::note::
+Three of six steps are blocked. The rest needs app fixes and newer Kubernetes defaults.
+
 <!--
 
 These controls break the chain. They do not make the cluster safe.
@@ -1454,7 +1458,7 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1470,7 +1474,7 @@ align: l-lm-lm
 - Namespace per team or application
 - Same standard package in each:
   - OIDC group → RoleBinding to `edit`
-  - ResourceQuota and LimitRange against noisy neighbours
+  - ResourceQuota and LimitRange against noisy neighbors
   - PSA label and default-deny NetworkPolicy
 - Platform team owns ClusterRoles, CRDs, nodes and namespaces; teams do not hand-roll ClusterRoles
 - Cloud access per ServiceAccount: workload identity (EKS, GKE, Azure) instead of stored keys
@@ -1488,7 +1492,7 @@ The zelte team joins: they get the same package as everyone else, generated, not
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1552,7 +1556,7 @@ Admission checks new requests only. Background scans and reports catch existing 
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1589,7 +1593,7 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1636,7 +1640,7 @@ Kyverno `verifyImages` or Sigstore policy-controller. Unsigned images never reac
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1679,7 +1683,7 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-7
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1727,7 +1731,7 @@ align: l-lm-lm
 
 <div class="takeaway">
 
-Without audit logs, nobody can ==reconstruct what happened==.
+Without audit logs, ==nobody can tell== what happened.
 
 </div>
 
@@ -1737,7 +1741,7 @@ The stolen token from Stage 2 reads a Secret in payment: one line in the audit l
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1773,7 +1777,7 @@ Back to the Oktoberfest Saturday shell from Stage 2: this time someone notices. 
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lm-lm
+align: l-lt-lt
 ---
 
 ::title::
@@ -1860,7 +1864,7 @@ Kubernetes has many layers that we can control.
 
 - <span class="stage-tag s0">Stage 0</span> **Defaults** favor convenience; namespaces scope, they do not isolate
 - <span class="stage-tag s1">Stage 1</span> Every request passes **authentication, authorization, admission**
-- <span class="stage-tag s2">Stage 2</span> **Assume compromise**: limit up, sideways and out
+- <span class="stage-tag s2">Stage 2</span> **Assume breach**: limit up, sideways and out
 - <span class="stage-tag s3">Stage 3</span> Many teams need **guardrails as code**, not trust
 - <span class="stage-tag s4">Stage 4</span> Know **what you run**: digests, signatures, small images
 - <span class="stage-tag s5">Stage 5</span> **Prove and detect**: audit logs, alerts, a response, patches

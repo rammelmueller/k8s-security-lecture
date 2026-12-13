@@ -41,7 +41,7 @@ function draw() {
   })
 
   sketch.line(svg, X0 + TODAY * PX, 6, X0 + TODAY * PX, axisY, 'ink-danger dashed')
-  sketch.text(svg, X0 + TODAY * PX + 6, axisY - 6, 'today', 'sub danger')
+  sketch.text(svg, X0 + TODAY * PX + 6, 12, 'today', 'sub danger')
 
   sketch.text(svg, W / 2, 204, 'months · new minor ~every 4 months · each patched ~14 months', 'sub', 'middle')
 }

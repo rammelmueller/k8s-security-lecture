@@ -181,7 +181,7 @@ function draw() {
   text('control', 253, 240, 'scheduler', 'sub', 'middle')
   text('control', 253, 260, 'controllers', 'sub', 'middle')
   text('control', 253, 280, 'etcd', 'sub', 'middle')
-  paper('control', 192, 160, 31)
+  paper('frame', 192, 160, 31)
   circle('control', 192, 160, 62)
   text('control', 192, 158, 'API', 'title', 'middle')
   text('control', 192, 172, 'server', 'sub', 'middle')
@@ -251,7 +251,6 @@ function draw() {
   text('supply', rx, 346, 'Registry', 'title', 'middle')
   text('supply', rx, 362, '+ supply chain', 'lbl', 'middle')
   text('supply', rx, 379, 'signing · scanning · SBOM', 'sub', 'middle')
-  arrow('supply', 712, 246, 788, 298)
   arrow('supply', 668, 302, 786, 338)
 }
 

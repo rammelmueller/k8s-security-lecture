@@ -12,8 +12,8 @@ const steps: [string, string, string, string[]][] = [
   ['Stage 2', 'Assume breach', 'our workloads fall', ['securityContext', 'Pod Security Standards', 'NetworkPolicy']],
   ['Stage 3', 'More teams', 'people make mistakes', ['Tenancy by namespace', 'Policy as code', 'Quotas, GitOps']],
   ['Stage 4', 'Trust images', 'CI can be malicious', ['Tags vs. digests', 'Image signing', 'Minimal images']],
-  ['Stage 5', 'Prove & detect', 'prevention fails', ['Audit logging', 'Runtime detection', 'Encryption at rest']],
-  ['Outlook', 'Hostile tenants', 'tenants are attackers', ['RuntimeClass sandboxes', 'vCluster', 'mTLS, SPIFFE']],
+  ['Stage 5', 'Prove and detect', 'prevention fails', ['Audit logging', 'Runtime detection', 'Encryption at rest']],
+  ['Outlook', 'Hostile tenants', 'tenants are attackers', ['RuntimeClass sandboxes', 'vCluster', 'SPIFFE identities']],
 ]
 
 function draw() {

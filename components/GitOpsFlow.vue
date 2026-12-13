@@ -36,7 +36,7 @@ function draw() {
 
   // The cluster with the GitOps controller.
   sketch.rect(svg, 10, 104, 500, 200, 'ink-zone dashed')
-  sketch.text(svg, 22, 122, 'CLUSTER', 'zone')
+  sketch.text(svg, 498, 122, 'CLUSTER', 'zone', 'end')
 
   sketch.rect(svg, 290, 132, 210, 68, 'ink-danger')
   sketch.text(svg, 395, 152, 'Argo CD / Flux', 'lbl', 'middle')
@@ -54,9 +54,9 @@ function draw() {
   })
 
   // Humans: read-only in production.
-  sketch.arrow(svg, 100, 64, 100, 246, 'ink-soft dashed')
-  sketch.text(svg, 110, 160, 'kubectl:', 'sub')
-  sketch.text(svg, 110, 174, 'read-only', 'sub')
+  sketch.arrow(svg, 56, 64, 56, 246, 'ink-soft dashed')
+  sketch.text(svg, 64, 160, 'kubectl:', 'sub')
+  sketch.text(svg, 64, 174, 'read-only', 'sub')
 }
 
 onMounted(draw)

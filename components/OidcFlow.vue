@@ -78,14 +78,14 @@ function draw() {
   // 4: the API server checks the token and maps claims to user + groups.
   y = 200
   const paper = document.createElementNS(NS, 'rect')
-  for (const [k, v] of Object.entries({ x: X.api - 62, y, width: 124, height: 50, class: 'paper' }))
+  for (const [k, v] of Object.entries({ x: X.api - 62, y, width: 124, height: 58, class: 'paper' }))
     paper.setAttribute(k, String(v))
   ink.appendChild(paper)
-  sketch.rect(ink, X.api - 62, y, 124, 50)
+  sketch.rect(ink, X.api - 62, y, 124, 58)
   badge(ink, X.api - 46, y + 18, 4)
   sketch.text(ink, X.api - 34, y + 18, 'verify signature', 'lbl')
-  sketch.text(ink, X.api, y + 34, 'iss · aud · exp', 'sub mono', 'middle')
-  sketch.text(ink, X.api, y + 46, 'claims → user + groups', 'sub', 'middle')
+  sketch.text(ink, X.api, y + 35, 'iss · aud · exp', 'sub mono', 'middle')
+  sketch.text(ink, X.api, y + 50, 'claims → user + groups', 'sub', 'middle')
 
   // 5: RBAC decides, the response goes back.
   y = 276
@@ -119,7 +119,7 @@ onMounted(draw)
   /* Paper halo so labels stay readable where they cross a lifeline. */
   paint-order: stroke;
   stroke: var(--deck-paper);
-  stroke-width: 4px;
+  stroke-width: 7px;
   stroke-linejoin: round;
 }
 

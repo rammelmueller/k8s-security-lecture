@@ -481,6 +481,14 @@
   color: var(--deck-muted);
 }
 
+/* Code in two-column slides: always the compact size, so neighbouring
+   slides match. */
+.slidev-layout .left-col,
+.slidev-layout .right-col {
+  --slidev-code-font-size: 0.68rem;
+  --slidev-code-line-height: 1.4;
+}
+
 /* Summary: one line per stage, the stage tag in its own left column. */
 .slidev-layout .summary-list ul {
   padding-left: 0;
