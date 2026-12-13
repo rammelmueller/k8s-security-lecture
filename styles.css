@@ -380,23 +380,18 @@
 
 /* Slide "Security depends on context": three questions as scales,
    centred in the space below the title. */
-.slidev-layout .context-grid {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: center;
-  align-content: center;
-  column-gap: 5rem;
-}
-
 .slidev-layout .context-stage {
   position: absolute;
   left: 3.5rem;
   right: 3.5rem;
-  top: 5rem;
-  bottom: 3rem;
+  top: 7rem;
+  bottom: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Slide 5: centre the Lieferfix timeline below the intro line. */
+/* Slide 5: centre the Wiesnly timeline below the intro line. */
 .slidev-layout .timeline-stage {
   position: absolute;
   left: 3.5rem;
@@ -406,47 +401,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.slidev-layout .context-icon {
-  font-size: 1.6rem;
-  line-height: 1;
-  color: var(--deck-accent);
-}
-
-.slidev-layout .context-col h3 {
-  margin: 0.5rem 0 0.9rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.slidev-layout .context-scale {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* Each step down the scale darkens the left rule: more context, more controls. */
-.slidev-layout .context-scale li {
-  margin: 0;
-  padding: 0.35rem 0 0.35rem 0.8rem;
-  border-left: 4px solid color-mix(in srgb, var(--deck-accent) 25%, transparent);
-  line-height: 1.35;
-}
-
-.slidev-layout .context-scale li:nth-child(2) {
-  border-left-color: color-mix(in srgb, var(--deck-accent) 60%, transparent);
-}
-
-.slidev-layout .context-scale li:nth-child(3) {
-  border-left-color: var(--deck-accent);
-  font-weight: 500;
-}
-
-.slidev-layout .context-hint {
-  margin: 0.8rem 0 0;
-  font-size: 0.8rem;
-  color: var(--deck-muted);
 }
 
 /* Stage badge: a "tape strip" (light tint of the stage colour, slightly

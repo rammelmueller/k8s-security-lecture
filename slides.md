@@ -73,7 +73,7 @@ class: k8s-map-slide
 <K8sOverview />
 
 ::note::
-Each attack step landed in a different area — and each area is a place to defend.
+Common frames: the 4C model (Cloud, Cluster, Container, Code) and the [cloud native security lifecycle](https://kubernetes.io/docs/concepts/security/cloud-native-security/) (Develop, Distribute, Deploy, Runtime).
 
 
 ---
@@ -82,40 +82,9 @@ layout: default
 
 # Security depends on context
 
-<div class="context-grid context-stage">
+<div class="context-stage">
 
-<div class="context-col">
-  <div class="context-icon"><mdi-cloud-outline /></div>
-  <h3>Where do you run?</h3>
-  <ol class="context-scale">
-    <li>Managed cloud</li>
-    <li>Self-managed in the cloud</li>
-    <li>On-prem, bare metal</li>
-  </ol>
-  <p class="context-hint">Shared responsibility moves the line</p>
-</div>
-
-<div class="context-col">
-  <div class="context-icon"><mdi-account-group-outline /></div>
-  <h3>Who is on the cluster?</h3>
-  <ol class="context-scale">
-    <li>One developer</li>
-    <li>Several teams</li>
-    <li>External tenants</li>
-  </ol>
-  <p class="context-hint">More people, less trust between them</p>
-</div>
-
-<div class="context-col">
-  <div class="context-icon"><mdi-scale-balance /></div>
-  <h3>What is at stake?</h3>
-  <ol class="context-scale">
-    <li>A demo</li>
-    <li>Customer data</li>
-    <li>Regulation, money, uptime</li>
-  </ol>
-  <p class="context-hint">The cost of a breach sets the budget</p>
-</div>
+<ContextScales />
 
 </div>
 
