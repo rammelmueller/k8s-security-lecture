@@ -158,6 +158,14 @@
   background: color-mix(in srgb, var(--deck-write) 16%, transparent);
 }
 
+/* Same pill in the danger colour, for an outcome that went wrong. */
+.slidev-layout .mark-danger {
+  padding: 0.2em 0.4em;
+  border-radius: 0.4em;
+  color: var(--deck-danger);
+  background: color-mix(in srgb, var(--deck-danger) 12%, transparent);
+}
+
 /* Code example under a bullet; left border marks the read or write path. */
 .slidev-layout .path-code {
   margin: 0.2rem 0 1.4rem 1.4rem;
@@ -268,6 +276,13 @@
   opacity: 0.55;
 }
 
+/* Zone brackets above the attack chain: same grey as the zone labels. */
+.rough-svg .ink-zone path {
+  fill: none;
+  stroke: var(--deck-muted);
+  stroke-linecap: round;
+}
+
 .rough-svg .ink-write path {
   fill: none;
   stroke: var(--deck-write);
@@ -315,4 +330,63 @@
 .rough-svg .big {
   font-size: 26px;
   font-weight: 600;
+}
+
+/* Slide "Security depends on context": three questions as scales,
+   centred in the space below the title. */
+.slidev-layout .context-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+  align-content: center;
+  column-gap: 5rem;
+}
+
+.slidev-layout .context-stage {
+  position: absolute;
+  left: 3.5rem;
+  right: 3.5rem;
+  top: 5rem;
+  bottom: 3rem;
+}
+
+.slidev-layout .context-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--deck-accent);
+}
+
+.slidev-layout .context-col h3 {
+  margin: 0.5rem 0 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.slidev-layout .context-scale {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Each step down the scale darkens the left rule: more context, more controls. */
+.slidev-layout .context-scale li {
+  margin: 0;
+  padding: 0.35rem 0 0.35rem 0.8rem;
+  border-left: 4px solid color-mix(in srgb, var(--deck-accent) 25%, transparent);
+  line-height: 1.35;
+}
+
+.slidev-layout .context-scale li:nth-child(2) {
+  border-left-color: color-mix(in srgb, var(--deck-accent) 60%, transparent);
+}
+
+.slidev-layout .context-scale li:nth-child(3) {
+  border-left-color: var(--deck-accent);
+  font-weight: 500;
+}
+
+.slidev-layout .context-hint {
+  margin: 0.8rem 0 0;
+  font-size: 0.8rem;
+  color: var(--deck-muted);
 }

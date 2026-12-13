@@ -40,7 +40,7 @@ layout: default
 
 <div class="lead">
 
-One SSRF bug ended in ==root on Shopify's containers==.
+One SSRF bug ended in <span class="mark-danger">root on Shopify's containers</span>.
 
 </div>
 
@@ -82,23 +82,48 @@ layout: default
 
 # Security depends on context
 
-## Who are you, and where do you run?
+<div class="context-grid context-stage">
 
-Managed or self-hosted? Cloud or on-prem? Shared responsibility changes the answer.
+<div class="context-col">
+  <div class="context-icon"><mdi-cloud-outline /></div>
+  <h3>Where do you run?</h3>
+  <ol class="context-scale">
+    <li>Managed cloud</li>
+    <li>Self-managed in the cloud</li>
+    <li>On-prem, bare metal</li>
+  </ol>
+  <p class="context-hint">Shared responsibility moves the line</p>
+</div>
 
-## Who is on the cluster?
+<div class="context-col">
+  <div class="context-icon"><mdi-account-group-outline /></div>
+  <h3>Who is on the cluster?</h3>
+  <ol class="context-scale">
+    <li>One developer</li>
+    <li>Several teams</li>
+    <li>External tenants</li>
+  </ol>
+  <p class="context-hint">More people, less trust between them</p>
+</div>
 
-One developer, several teams, or external tenants?
-
-## What is at stake?
-
-Customer data, regulation, availability, money?
-
-<div class="takeaway">
-
-The same cluster can require ==different controls== depending on context.
+<div class="context-col">
+  <div class="context-icon"><mdi-scale-balance /></div>
+  <h3>What is at stake?</h3>
+  <ol class="context-scale">
+    <li>A demo</li>
+    <li>Customer data</li>
+    <li>Regulation, money, uptime</li>
+  </ol>
+  <p class="context-hint">The cost of a breach sets the budget</p>
+</div>
 
 </div>
+
+<!--
+
+The same cluster can require different controls depending on context.
+
+-->
 
 ---
 layout: default

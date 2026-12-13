@@ -62,9 +62,9 @@ function draw() {
     const x1 = boxLeft(from) + 4
     const x2 = boxLeft(to) + BOX_W - 4
     const y = ROW_Y - 22
-    sketch.line(row, x1, y, x2, y, 'ink-soft')
-    sketch.line(row, x1, y, x1, y + 8, 'ink-soft')
-    sketch.line(row, x2, y, x2, y + 8, 'ink-soft')
+    sketch.line(row, x1, y, x2, y, 'ink-zone')
+    sketch.line(row, x1, y, x1, y + 8, 'ink-zone')
+    sketch.line(row, x2, y, x2, y + 8, 'ink-zone')
     sketch.text(row, (x1 + x2) / 2, y - 10, label, 'zone mono', 'middle')
   })
   STEPS.slice(0, -1).forEach((_, i) => {

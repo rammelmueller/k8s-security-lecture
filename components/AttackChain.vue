@@ -60,9 +60,9 @@ function draw() {
   ZONES.forEach(([label, from, to]) => {
     const x1 = left(from) + 4
     const x2 = left(to) + boxW - 4
-    sketch.line(svg, x1, 30, x2, 30, 'ink-soft')
-    sketch.line(svg, x1, 30, x1, 38, 'ink-soft')
-    sketch.line(svg, x2, 30, x2, 38, 'ink-soft')
+    sketch.line(svg, x1, 30, x2, 30, 'ink-zone')
+    sketch.line(svg, x1, 30, x1, 38, 'ink-zone')
+    sketch.line(svg, x2, 30, x2, 38, 'ink-zone')
     sketch.text(svg, (x1 + x2) / 2, 20, label, 'zone mono', 'middle')
   })
 
