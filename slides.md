@@ -907,44 +907,6 @@ layout: default
 `kubectl auth can-i ... --as=jane --as-group=team-reservierung` is the fastest review tool.
 
 ---
-layout: two-cols-title
-columns: is-6
----
-
-::title::
-
-# One front door: ingress and Gateway API
-
-::left::
-
-## Why not NodePort or port-forward?
-
-- NodePort: every node, no TLS, exposed by accident
-- `port-forward`: needs cluster credentials — not for customers
-- Customers need one stable, public address
-
-## The idea: a reverse proxy
-
-- Only the proxy is exposed; apps stay `ClusterIP`
-- Ingress controller or Gateway routes by host and path
-
-::right::
-
-## What we gain
-
-- ==One entry point== to watch, patch and harden
-- TLS terminated in one place, certificates managed centrally
-- Central place for authentication, rate limits, WAF and access logs
-- Apps never listen on a node port
-- Gateway API splits roles: infrastructure, platform, app team
-
-<div class="takeaway">
-
-The proxy is now attack surface itself: IngressNightmare (CVE-2025-1974); ingress-nginx was retired in March 2026.
-
-</div>
-
----
 layout: default
 ---
 
@@ -971,6 +933,122 @@ Identity shortcuts are gone. The shell problem remains.
 The node credentials still leak — but least-privilege RBAC keeps the Secrets out of reach.
 
 -->
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# <span class="stage-tag s1">Stage 1</span> One front door: Reverse Proxy
+
+::left::
+
+## Why not NodePort or port-forward?
+
+- NodePort: every node, no TLS, exposed by accident
+- `port-forward`: needs cluster credentials — not for customers
+- Customers need one stable, public address
+
+## The idea: a reverse proxy
+
+- Only the proxy is exposed; apps stay `ClusterIP`
+- Ingress controller or Gateway routes by host and path
+- Typical reverse proxies: Traefik, Envoy (Envoy Gateway, Istio), F5 NGINX, HAProxy, cloud load balancers
+
+::right::
+
+## What we gain
+
+- <span class="mark-ok">One entry point</span> to watch, patch and harden
+- TLS terminated in one place, certificates managed centrally
+- Central place for authentication, rate limits, WAF and access logs
+- Apps never listen on a node port
+
+<div class="takeaway danger">
+
+**The reverse proxy is now attack surface itself!**
+
+- [IngressNightmare](https://www.wiz.io/blog/ingress-nginx-kubernetes-vulnerabilities) (CVE-2025-1974)<sup>1</sup>
+- [nginx2root](https://nginx2root.com/)
+- [Traefik CVEs](https://cystack.net/vulnerability-database/providers/traefik/products/traefik)
+
+</div>
+
+::note::
+<sup>1</sup> The community ingress-nginx controller was retired in March 2026.
+
+---
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
+clicks: 1
+---
+
+::title::
+
+# <span class="stage-tag s1">Stage 1</span> TLS at the front door
+
+::left::
+
+<FrontDoorFlow :automated="$clicks >= 1" />
+
+::right::
+
+<div class="code-compact">
+
+<div v-if="$clicks < 1">
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiesnly
+spec:
+  tls:
+  - hosts: [wiesnly.de]
+    secretName: wiesnly-tls
+  rules:
+  - host: wiesnly.de
+    http:
+      paths:
+      - path: /reservierung
+        pathType: Prefix
+        backend:
+          service: { name: reservierung, port: { number: 80 } }
+```
+
+</div>
+<div v-if="$clicks >= 1">
+
+```yaml {5-6}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiesnly
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  tls:
+  - hosts: [wiesnly.de]
+    secretName: wiesnly-tls
+  rules:
+  - host: wiesnly.de
+    http:
+      paths:
+      - path: /reservierung
+        pathType: Prefix
+        backend:
+          service: { name: reservierung, port: { number: 80 } }
+```
+
+</div>
+
+</div>
+
+::note::
+One entry point, encrypted up to the ingress controller.
 
 ---
 layout: default

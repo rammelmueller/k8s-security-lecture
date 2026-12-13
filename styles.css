@@ -164,6 +164,22 @@
   margin: 0;
 }
 
+/* Warning variant: red bar and a light red panel. */
+.slidev-layout .takeaway.danger {
+  padding: 0.7rem 1rem;
+  border-left-color: var(--deck-danger);
+  border-radius: 0 0.3em 0.3em 0;
+  background: color-mix(in srgb, var(--deck-danger) 8%, transparent);
+}
+
+.slidev-layout .takeaway.danger ul {
+  margin: 0.4rem 0 0;
+}
+
+.slidev-layout .takeaway.danger strong {
+  color: var(--deck-danger);
+}
+
 /* Inline markers for the read and write path of an API request. */
 /* Same shape as the theme's ==mark==, tinted with the path colour. */
 .slidev-layout .path-read,
@@ -185,6 +201,14 @@
   border-radius: 0.4em;
   color: var(--deck-danger);
   background: color-mix(in srgb, var(--deck-danger) 12%, transparent);
+}
+
+/* Same pill in green: something we gain. */
+.slidev-layout .mark-ok {
+  padding: 0.2em 0.4em;
+  border-radius: 0.4em;
+  color: var(--deck-ok);
+  background: color-mix(in srgb, var(--deck-ok) 12%, transparent);
 }
 
 /* Code example under a bullet; left border marks the read or write path. */
