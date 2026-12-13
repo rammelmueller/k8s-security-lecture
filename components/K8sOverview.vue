@@ -19,6 +19,7 @@ const AREAS = [
   'control',
   'admission',
   'network',
+  'ingress',
   'runtime',
   'host',
   'internet',
@@ -210,11 +211,11 @@ function draw() {
   line('network', pod2.x + 20, pod2.y - 7, pod3.x - 30, pod3.y + 9)
   text('network', 380, 176, 'Networking', 'title')
   text('network', 380, 192, 'CNI · NetworkPolicy', 'sub')
-  ellipse('network', 432, BASE_Y - 8, 22, 9)
-  text('network', 414, 340, 'Ingress controller', 'lbl', 'end')
-  text('network', 414, 355, 'reverse proxy · TLS', 'sub', 'end')
-  path('network', `M 422 ${pod2.y + 15} C 426 290, 430 300, 432 ${BASE_Y - 16}`, 'ink-soft')
-  path('network', `M 442 ${BASE_Y} C 452 340, 462 356, 470 373`)
+  ellipse('ingress', 432, BASE_Y - 8, 22, 9)
+  text('ingress', 414, 340, 'Ingress controller', 'lbl', 'end')
+  text('ingress', 414, 355, 'reverse proxy · TLS', 'sub', 'end')
+  path('ingress', `M 422 ${pod2.y + 15} C 426 290, 430 300, 432 ${BASE_Y - 16}`, 'ink-soft')
+  path('ingress', `M 442 ${BASE_Y} C 452 340, 462 356, 470 373`)
 
   // ── Runtime / pod security (right node) ─────────────────────────────────
   ellipse('runtime', pod3.x, pod3.y, 32, 20)

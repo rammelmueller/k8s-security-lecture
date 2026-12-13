@@ -698,7 +698,7 @@ class: k8s-map-slide
 
 # <span class="stage-tag s1">Stage 1</span> Going live
 
-<K8sOverview :active="['access', 'network', 'control', 'internet', 'admission']" />
+<K8sOverview :active="['access', 'network', 'ingress', 'control', 'internet', 'admission']" />
 
 ::note::
 "We're on the internet now." Payment data, an enormous peak load every September, and a hostile outside world.
@@ -1088,16 +1088,49 @@ class: k8s-map-slide
 
 # <span class="stage-tag s2">Stage 2</span> Assume breach
 
-<K8sOverview :active="['runtime', 'network', 'admission', 'access']" />
+<K8sOverview :active="['runtime', 'network', 'admission']" />
 
 ::note::
 "Our app will get hacked eventually." Our own workloads can be compromised.
 
 ---
+layout: two-cols-title
+columns: is-6
+align: l-lm-lm
+---
+
+::title::
+
+# <span class="stage-tag s2">Stage 2</span> A shell in reservierung
+
+::left::
+
+<BlastRadius />
+
+::right::
+
+```bash
+kubectl exec -it -n reservierung \
+  deploy/reservierung -- sh
+
+id                     # uid=0(root): up
+curl payment.payment   # answers: sideways
+cat /var/run/secrets/kubernetes.io/serviceaccount/token
+curl 169.254.169.254   # cloud metadata: out
+```
+
+- ==Up==: from the pod to the node
+- ==Sideways==: to other workloads
+- ==Out==: to the API server and the cloud
+
+::note::
+Oktoberfest Saturday, peak load: a dependency bug gives an attacker a shell. What next?
+
+---
 layout: default
 ---
 
-# Container isolation is Linux isolation
+# Up: the kernel is shared
 
 <IsolationStack />
 
@@ -1105,40 +1138,10 @@ layout: default
 Container isolation is Linux isolation. The kernel is shared.
 
 ---
-layout: two-cols-title
-columns: is-6
----
-
-::title::
-
-# Hardening pods with securityContext
-
-::left::
-
-```yaml
-securityContext:
-  runAsNonRoot: true
-  allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
-  capabilities:
-    drop: [ALL]
-  seccompProfile:
-    type: RuntimeDefault
-```
-
-::right::
-
-- Set at pod level, override at container level
-- Root in the container is UID 0 on the node (without user namespaces)
-- `readOnlyRootFilesystem` needs an `emptyDir` or similar for writes
-- Drop `ALL`, then add back only what the app truly needs
-- `RuntimeDefault` seccomp is a sensible baseline
-
----
 layout: default
 ---
 
-# Dangerous pod fields
+# Up: dangerous pod fields
 
 | Field | Why it is dangerous |
 |---|---|
@@ -1153,12 +1156,112 @@ layout: default
 BishopFox "Bad Pods" is a good catalogue for review exercises.
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
 ---
 
-# Pod Security Standards
+::title::
 
-<PsaLadder />
+# Up: hardening with securityContext
+
+::left::
+
+<div class="code-compact">
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+```
+
+</div>
+
+- Set at pod level, override at container level
+- Root in the container is UID 0 on the node (without user namespaces)
+- `readOnlyRootFilesystem` needs an `emptyDir` or similar for writes
+- Drop `ALL`, then add back only what the app truly needs
+- `RuntimeDefault` seccomp is a sensible baseline
+
+::right::
+
+<div class="code-compact">
+
+```bash
+# 1: nginx as usual: runs, as root
+kubectl run web --image=nginx
+kubectl exec web -- id
+# uid=0(root) gid=0(root)
+
+# 2: same image, root not allowed
+kubectl run web-nonroot --image=nginx \
+  --overrides='{"spec":{"securityContext":
+    {"runAsNonRoot":true,"runAsUser":101}}}'
+kubectl get pod web-nonroot
+# STATUS: CrashLoopBackOff
+kubectl logs web-nonroot
+# [emerg] mkdir() "/var/cache/nginx/client_temp"
+#   failed (13: Permission denied)
+
+# 3: an image built for it
+kubectl run web-ok \
+  --image=nginxinc/nginx-unprivileged \
+  --overrides='{"spec":{"securityContext":
+    {"runAsNonRoot":true}}}'
+```
+
+</div>
+
+::note::
+User namespaces (`hostUsers: false`, on by default since Kubernetes 1.33) make root in the pod an unprivileged user on the node. Needs runtime and kernel support.
+
+---
+layout: two-cols-title
+columns: is-5
+align: l-lm-lm
+---
+
+::title::
+
+# Up: enforce it with admission
+
+::left::
+
+<AdmissionFlow />
+
+::right::
+
+## Pod Security Standards
+
+<div class="pss-levels">
+  <div class="pss-level is-danger">
+    <strong>Privileged</strong>
+    <span>no restrictions</span>
+  </div>
+  <div class="pss-level is-warn">
+    <strong>Baseline</strong>
+    <span>no privileged, host namespaces or <code>hostPath</code></span>
+  </div>
+  <div class="pss-level is-target">
+    <strong>Restricted</strong>
+    <span>also non-root, drop <code>ALL</code>, seccomp</span>
+  </div>
+</div>
+
+- Per namespace, as a label:
+
+```yaml
+metadata:
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+```
+
+- Custom rules beyond PSS: ValidatingAdmissionPolicy (CEL, built in), Kyverno, OPA Gatekeeper
 
 ::note::
 PSA is admission policy, built in. Roll out `warn` and `audit` before `enforce`.
@@ -1167,12 +1270,12 @@ PSA is admission policy, built in. Roll out `warn` and `audit` before `enforce`.
 layout: default
 ---
 
-# NetworkPolicy and default deny
+# Sideways and out: NetworkPolicy
 
 <NetworkPolicyDiagram />
 
 ::note::
-Default-deny: empty `podSelector` plus `policyTypes: [Ingress, Egress]`. Allow DNS explicitly.
+Default-deny: empty `podSelector` plus `policyTypes: [Ingress, Egress]`. Allow DNS explicitly. Token and RBAC (Stage 0/1) cover the rest of *out*.
 
 ---
 layout: default

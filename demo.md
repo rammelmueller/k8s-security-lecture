@@ -131,3 +131,51 @@ kubectl delete clusterrolebinding read-secrets
 kubectl delete rolebinding read-secrets -n reservierung
 kubectl delete sa demo -n reservierung
 ```
+
+## Root in the container (on "Up: hardening with securityContext")
+
+Goal: the stock nginx image runs as root; forbidding root breaks it, and
+the reason shows up in the logs. An image built for non-root just works.
+
+**Live:**
+
+1. nginx as usual runs as root.
+
+   ```bash
+   kubectl run web --image=nginx
+   kubectl exec web -- id             # uid=0(root) gid=0(root)
+   ```
+
+2. The same image with root forbidden. `runAsUser: 101` (nginx's own user)
+   lets the container start, so the failure is in the app and shows up in
+   the logs.
+
+   ```bash
+   kubectl run web-nonroot --image=nginx \
+     --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":101}}}'
+   kubectl get pod web-nonroot        # CrashLoopBackOff
+   kubectl logs web-nonroot           # mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+   ```
+
+   Variant: leave out `runAsUser`. The kubelet then refuses to start the
+   container at all (`CreateContainerConfigError`, "container has
+   runAsNonRoot and image will run as root"). That shows in
+   `kubectl describe pod`, not in the logs.
+
+3. An image built for it.
+
+   ```bash
+   kubectl run web-ok --image=nginxinc/nginx-unprivileged \
+     --overrides='{"spec":{"securityContext":{"runAsNonRoot":true}}}'
+   kubectl get pod web-ok             # Running
+   kubectl exec web-ok -- id          # uid=101(nginx)
+   ```
+
+**Point to make:** `runAsNonRoot` costs nothing at runtime, but the image
+has to be built for it. That is a fix in the Dockerfile, not in the cluster.
+
+**Cleanup:**
+
+```bash
+kubectl delete pod web web-nonroot web-ok
+```

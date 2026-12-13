@@ -15,6 +15,7 @@
   --deck-danger: #b42318;
   --deck-write: #c45c0e;
   --deck-ok: #1a7f37;
+  --deck-warn: #ca8a04;
 
   /* Stage colours: burnt orange (exposed) to green (hardened). */
   --deck-stage-0: #c2410c;
@@ -479,3 +480,53 @@
 .stage-tag.s3, .tag.s3 { --stage-color: var(--deck-stage-3); }
 .stage-tag.s4, .tag.s4 { --stage-color: var(--deck-stage-4); }
 .stage-tag.s5, .tag.s5 { --stage-color: var(--deck-stage-5); }
+
+/* Pod Security Standards: three levels side by side, the target highlighted. */
+.slidev-layout .pss-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem;
+  margin: 0.8rem 0 1.4rem;
+}
+
+.slidev-layout .pss-level {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border: 1.5px solid var(--deck-rule);
+  border-radius: 0.3em;
+  font-size: 0.85em;
+  line-height: 1.35;
+}
+
+.slidev-layout .pss-level strong {
+  font-size: 1.1em;
+}
+
+.slidev-layout .pss-level.is-danger {
+  border-color: var(--deck-danger);
+  background: color-mix(in srgb, var(--deck-danger) 8%, transparent);
+}
+
+.slidev-layout .pss-level.is-danger strong {
+  color: var(--deck-danger);
+}
+
+.slidev-layout .pss-level.is-warn {
+  border-color: var(--deck-warn);
+  background: color-mix(in srgb, var(--deck-warn) 10%, transparent);
+}
+
+.slidev-layout .pss-level.is-warn strong {
+  color: var(--deck-warn);
+}
+
+.slidev-layout .pss-level.is-target {
+  border-color: var(--deck-ok);
+  background: color-mix(in srgb, var(--deck-ok) 8%, transparent);
+}
+
+.slidev-layout .pss-level.is-target strong {
+  color: var(--deck-ok);
+}
