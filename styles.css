@@ -97,6 +97,19 @@
   line-height: 1.5;
 }
 
+/* Longer code listing next to a sketch: slightly smaller, still readable. */
+.slidev-layout .code-compact {
+  width: 100%;
+  --slidev-code-font-size: 0.68rem;
+  --slidev-code-line-height: 1.4;
+}
+
+.slidev-layout .code-compact pre.shiki,
+.slidev-layout .code-compact pre.shiki code {
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
 /* Tables: mono small-caps header, ink rule under it, hairlines between rows. */
 .slidev-layout table {
   width: 100%;

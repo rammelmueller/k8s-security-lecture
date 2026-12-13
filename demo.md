@@ -69,3 +69,65 @@ the matching discovery document and signing keys, just like an IdP.
 the demo does not show is the login itself (browser, MFA, refresh token), and
 a real IdP token carries `email` and `groups` claims instead of a
 `system:serviceaccount:…` subject.
+
+## Roles and bindings (on "RBAC roles and bindings")
+
+Goal: the same ClusterRole, bound two ways, gives a ServiceAccount token
+access to Secrets in one namespace or in all of them.
+
+**Before the lecture:**
+
+```bash
+kubectl create namespace reservierung     # if not there yet
+kubectl create namespace payment          # with Secret db from the Secrets demo
+kubectl create clusterrole secret-reader --verb=get,list --resource=secrets
+SERVER=$(kubectl config view --minify -o jsonpath='{..server}')
+```
+
+**Live:**
+
+1. A fresh identity with no rights. The helper uses an empty kubeconfig so
+   that kubectl sends only the token, not the admin client certificate (see
+   the token demo).
+
+   ```bash
+   kubectl create sa demo -n reservierung
+   TOKEN=$(kubectl create token demo -n reservierung)
+   k() { kubectl --kubeconfig /dev/null --server "$SERVER" \
+           --insecure-skip-tls-verify --token "$TOKEN" "$@"; }
+   k get secrets -n reservierung      # Forbidden
+   ```
+
+2. RoleBinding: the ClusterRole applies in this one namespace only.
+
+   ```bash
+   kubectl create rolebinding read-secrets -n reservierung \
+     --clusterrole=secret-reader --serviceaccount=reservierung:demo
+   k get secrets -n reservierung      # ok (may be empty)
+   k get secrets -n payment           # Forbidden
+   ```
+
+3. ClusterRoleBinding: the same ClusterRole, now in every namespace.
+
+   ```bash
+   kubectl create clusterrolebinding read-secrets \
+     --clusterrole=secret-reader --serviceaccount=reservierung:demo
+   k get secrets -n payment           # ok: db is listed
+   ```
+
+   Optional: `k get secret db -n payment -o yaml` shows the value, which
+   makes the "list returns contents" trap on the next slide concrete.
+
+**Point to make:** the role did not change, only the binding. Where a
+binding lives decides where the rights apply. The token itself never
+changed either: RBAC is looked up per request (cell 3 in the matrix, Role +
+ClusterRoleBinding, is rejected by the API server: a ClusterRoleBinding can
+only reference a ClusterRole).
+
+**Cleanup:**
+
+```bash
+kubectl delete clusterrolebinding read-secrets
+kubectl delete rolebinding read-secrets -n reservierung
+kubectl delete sa demo -n reservierung
+```

@@ -1,15 +1,22 @@
 <script setup lang="ts">
+// Role/ClusterRole × RoleBinding/ClusterRoleBinding as a 2×2 grid of
+// near-square cells. Role + ClusterRoleBinding is greyed out: a
+// ClusterRoleBinding can only reference a ClusterRole. The step badges match
+// the demo on the same slide.
 import { onMounted, ref } from 'vue'
 import { createSketch } from './rough'
 
 const svgEl = ref<SVGSVGElement | null>(null)
-const W = 900
-const H = 340
-const cells = [
-  ['Role + RoleBinding', 'namespace-local rights', 'ink soft-fill'],
-  ['ClusterRole + RoleBinding', 'cluster role, one namespace', 'ink'],
-  ['Role + ClusterRoleBinding', 'not bindable', 'ink danger-fill'],
-  ['ClusterRole + ClusterRoleBinding', 'cluster-wide rights', 'ink'],
+const W = 440
+const H = 380
+
+const GRID = { x: 128, y: 44, cell: 140, gap: 14 }
+// [row, col, effect, detail, demo step, greyed out]
+const cells: [number, number, string, string, number, boolean][] = [
+  [0, 0, 'one namespace', 'role defined there', 0, false],
+  [0, 1, 'one namespace', 'reusable role', 1, false],
+  [1, 0, 'not allowed', 'needs a ClusterRole', 0, true],
+  [1, 1, 'every namespace', '+ cluster-scoped', 2, false],
 ]
 
 function draw() {
@@ -19,24 +26,29 @@ function draw() {
 
   svg.replaceChildren()
   const sketch = createSketch(svg, 67)
+  const step = GRID.cell + GRID.gap
 
-  sketch.text(svg, 370, 28, 'Role', 'title', 'middle')
-  sketch.text(svg, 700, 28, 'ClusterRole', 'title', 'middle')
-  sketch.text(svg, 205, 110, 'RoleBinding', 'title', 'end')
-  sketch.text(svg, 205, 210, 'ClusterRoleBinding', 'title', 'end')
+  sketch.text(svg, GRID.x + GRID.cell / 2, 28, 'Role', 'title', 'middle')
+  sketch.text(svg, GRID.x + step + GRID.cell / 2, 28, 'ClusterRole', 'title', 'middle')
+  sketch.text(svg, GRID.x - 12, GRID.y + GRID.cell / 2 + 4, 'RoleBinding', 'title', 'end')
+  sketch.text(svg, GRID.x - 12, GRID.y + step + GRID.cell / 2 - 4, 'ClusterRole-', 'title', 'end')
+  sketch.text(svg, GRID.x - 12, GRID.y + step + GRID.cell / 2 + 12, 'Binding', 'title', 'end')
 
-  cells.forEach(([combination, effect, cls], index) => {
-    const col = index % 2
-    const row = Math.floor(index / 2)
-    const x = 235 + col * 330
-    const y = 62 + row * 100
-    sketch.rect(svg, x, y, 300, 72, cls)
-    sketch.text(svg, x + 150, y + 32, combination, 'lbl', 'middle')
-    sketch.text(svg, x + 150, y + 54, effect, 'sub', 'middle')
-  })
+  for (const [row, col, effect, detail, demo, off] of cells) {
+    const x = GRID.x + col * step
+    const y = GRID.y + row * step
+    const cx = x + GRID.cell / 2
+    const cy = y + GRID.cell / 2
+    sketch.rect(svg, x, y, GRID.cell, GRID.cell, off ? 'ink-zone dashed' : 'ink')
+    sketch.text(svg, cx, cy, effect, off ? 'lbl off' : 'lbl', 'middle')
+    sketch.text(svg, cx, cy + 18, detail, off ? 'sub off' : 'sub', 'middle')
+    if (demo) {
+      sketch.circle(svg, x + 18, y + 18, 18)
+      sketch.text(svg, x + 18, y + 22, String(demo), 'num', 'middle')
+    }
+  }
 
-  sketch.text(svg, 450, 300, 'Allow-only and additive: there are no deny rules.', 'sub', 'middle')
-  sketch.text(svg, 450, 320, 'A ClusterRole plus a RoleBinding grants rights in that namespace only.', 'sub', 'middle')
+  sketch.text(svg, W / 2 + 40, 360, 'Allow-only and additive: there are no deny rules.', 'sub', 'middle')
 }
 
 onMounted(draw)
@@ -45,9 +57,21 @@ onMounted(draw)
 <template>
   <svg
     ref="svgEl"
-    class="rough-svg"
+    class="rough-svg rbac-matrix"
     :viewBox="`0 0 ${W} ${H}`"
     role="img"
     aria-label="RBAC Role, ClusterRole, RoleBinding and ClusterRoleBinding matrix"
   />
 </template>
+
+<style>
+.rough-svg.rbac-matrix .off {
+  fill: var(--deck-muted);
+  opacity: 1;
+}
+
+.rough-svg.rbac-matrix .num {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+</style>

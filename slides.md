@@ -788,10 +788,101 @@ Side win of OIDC: workload identity.
 -->
 
 ---
-layout: default
+layout: two-cols-title
+columns: is-6
+align: l-lm-cm
 ---
 
+::title::
+
+# Role-based Access Control (RBAC)
+
+::left::
+
+May `jane` ==create pods== in `reservierung`?
+
+<div class="code-compact">
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role # what
+metadata:
+  name: pod-editor
+  namespace: reservierung
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["create", "get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding # who + where
+metadata:
+  name: team-pods
+  namespace: reservierung
+subjects:
+- kind: Group
+  name: team-reservierung
+roleRef:
+  kind: Role
+  name: pod-editor
+  apiGroup: rbac.authorization.k8s.io
+```
+
+</div>
+
+::right::
+
+<RbacFlow />
+
+<!--
+
+- Cert, ServiceAccount token, OIDC: all become user + groups
+- Kubernetes stores no users. Only these strings move on
+- Authorizer chain: Node → RBAC → webhook. First allow wins, otherwise 403
+- RBAC is evaluated by the API server, in memory, on every request
+
+-->
+
+---
+layout: two-cols-title
+columns: is-6
+align: l-lm-cm
+---
+
+::title::
+
 # RBAC roles and bindings
+
+::left::
+
+<div class="code-compact">
+
+```bash
+# prepared: $SERVER (token demo), ClusterRole secret-reader
+kubectl create sa demo -n reservierung
+TOKEN=$(kubectl create token demo -n reservierung)
+k() { kubectl --kubeconfig /dev/null --server "$SERVER" \
+        --insecure-skip-tls-verify --token "$TOKEN" "$@"; }
+
+k get secrets -n reservierung      # Forbidden
+
+# 1: RoleBinding → one namespace
+kubectl create rolebinding read-secrets -n reservierung \
+  --clusterrole=secret-reader \
+  --serviceaccount=reservierung:demo
+k get secrets -n reservierung      # ok
+k get secrets -n payment           # Forbidden
+
+# 2: ClusterRoleBinding → every namespace
+kubectl create clusterrolebinding read-secrets \
+  --clusterrole=secret-reader \
+  --serviceaccount=reservierung:demo
+k get secrets -n payment           # ok
+```
+
+</div>
+
+::right::
 
 <RbacMatrix />
 
@@ -810,6 +901,7 @@ layout: default
 - Wildcards: `*` also matches resources added in the future
 - Binding to `system:authenticated` means ==anyone with any valid identity== (GKE "Sys:All", 2024)
 - Built-in protection: you cannot grant rights you do not have — unless you have `escalate` or `bind`
+- `system:masters` skips authorization entirely: ==no RBAC rule can restrict it==
 
 ::note::
 `kubectl auth can-i ... --as=jane --as-group=team-reservierung` is the fastest review tool.
