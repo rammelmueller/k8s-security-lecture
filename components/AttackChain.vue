@@ -3,14 +3,21 @@ import { onMounted, ref, watch } from 'vue'
 import { BOX_H, BOX_W, GAP, STEPS, ZONES, boxLeft } from './attack-chain'
 import { createSketch } from './rough'
 
-const props = withDefaults(defineProps<{ blocked?: number[], goal?: boolean }>(), {
+// status: optional line(s) under a step, e.g. why it is blocked or what is
+// still possible. Use "\n" for a second line.
+const props = withDefaults(defineProps<{
+  blocked?: number[]
+  goal?: boolean
+  status?: Record<number, string>
+}>(), {
   blocked: () => [],
   goal: false,
+  status: () => ({}),
 })
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const W = 960
-const H = 200
+const H = 214
 function draw() {
   const svg = svgEl.value
   if (!svg)
@@ -37,25 +44,35 @@ function draw() {
     const x = left(index)
     const blocked = props.blocked.includes(index)
     const isGoal = props.goal && index === STEPS.length - 1
-    const cls = blocked || isGoal ? 'ink-danger' : 'ink'
+    const cls = blocked ? 'ink-ok' : isGoal ? 'ink-danger' : 'ink'
+    if (blocked) {
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+      for (const [k, v] of Object.entries({ x: x + 2, y: y + 2, width: boxW - 4, height: h - 4, class: 'ok-bg' }))
+        bg.setAttribute(k, String(v))
+      svg.appendChild(bg)
+    }
     sketch.rect(svg, x, y, boxW, h, cls)
 
-    const tone = isGoal ? ' danger' : ''
+    const tone = blocked ? ' ok' : isGoal ? ' danger' : ''
     sketch.text(svg, x + 12, y + 20, String(index + 1).padStart(2, '0'), `step mono${tone}`)
     sketch.text(svg, x + boxW / 2, y + 48, title, `lbl${tone}`, 'middle')
-    sketch.text(svg, x + boxW / 2, y + 66, sub, 'sub mono', 'middle')
+    sketch.text(svg, x + boxW / 2, y + 66, sub, `sub mono${blocked ? ' ok' : ''}`, 'middle')
     sketch.text(svg, x + boxW / 2, y + 86, why, 'why', 'middle')
 
     if (index < STEPS.length - 1)
       sketch.arrow(svg, x + boxW + 2, y + h / 2, x + boxW + gap - 2, y + h / 2)
 
-    if (blocked)
-      sketch.text(svg, x + boxW / 2, y + h + 22, 'blocked', 'sub danger', 'middle')
+    // Blocked steps are covered (green); open steps say what still works.
+    const lines = (props.status[index] ?? (blocked ? 'blocked' : '')).split('\n')
+    lines.forEach((line, i) => {
+      if (line)
+        sketch.text(svg, x + boxW / 2, y + h + 20 + i * 14, line, blocked ? 'sub ok' : 'sub', 'middle')
+    })
   })
 }
 
 onMounted(draw)
-watch(() => [props.blocked, props.goal], draw, { deep: true })
+watch(() => [props.blocked, props.goal, props.status], draw, { deep: true })
 </script>
 
 <template>

@@ -52,7 +52,7 @@ A screenshot feature in Shopify Exchange fetched any URL on behalf of the user �
 
 </div>
 
-<AttackChainMorph class="chain-morph-stage" :morphed="$clicks >= 1" />
+<AttackChainMorph class="chain-stage" :morphed="$clicks >= 1" />
 
 ::note::
 HackerOne #341876 · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
@@ -327,6 +327,43 @@ curl --cacert ca.crt \
 The risk comes from the ==permissions bound to the token==.
 
 </div>
+
+---
+layout: two-cols-title
+columns: is-6
+---
+
+::title::
+
+# Token hygiene
+
+::left::
+
+- ==One ServiceAccount== per application
+- Leave `default` without any rights
+- No token mounted unless the app calls the API
+- Bind only the RBAC the app needs
+- Short-lived tokens are still credentials
+
+::right::
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: shop
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shop
+spec:
+  serviceAccountName: shop
+  containers:
+  - name: shop
+    image: lieferfix/shop:latest
+```
 
 ---
 layout: two-cols-title
@@ -711,6 +748,18 @@ kubectl --kubeconfig /dev/null --server "$SERVER" \
 ::note::
 Decode locally. Never paste real tokens into jwt.io.
 
+<!--
+
+Side win of OIDC: workload identity.
+
+- The API server is an OIDC issuer for ServiceAccount tokens: see `iss` in the demo (on AKS a public URL)
+- A cloud IAM (Entra ID, AWS IAM, GCP) can trust that issuer
+- A pod swaps its ServiceAccount token for short-lived cloud credentials: no static cloud keys in Secrets
+- Azure Workload Identity, EKS IRSA / Pod Identity, GKE Workload Identity
+- Same idea as OIDC for humans, applied to workloads
+
+-->
+
 ---
 layout: default
 ---
@@ -782,16 +831,27 @@ layout: default
 
 # Where identity controls break the chain
 
-<AttackChain :blocked="[4]" />
-
-<div class="takeaway">
-
-The node credentials still leak — but least-privilege RBAC ==keeps the Secrets out of reach==.
-
-</div>
+<AttackChain
+  class="chain-stage"
+  :blocked="[4]"
+  :status="{
+    0: 'the app still fetches\nany URL it is given',
+    1: 'pod calls to node\nmetadata not blocked',
+    2: 'kube-env still hands\nout the kubelet cert',
+    3: 'nodes may still\nread all pods',
+    4: 'blocked: RBAC denies\nreading Secrets',
+    5: 'containers still run\nas root by default',
+  }"
+/>
 
 ::note::
 Identity shortcuts are gone. The shell problem remains.
+
+<!--
+
+The node credentials still leak — but least-privilege RBAC keeps the Secrets out of reach.
+
+-->
 
 ---
 layout: default
@@ -887,45 +947,29 @@ layout: default
 Default-deny: empty `podSelector` plus `policyTypes: [Ingress, Egress]`. Allow DNS explicitly.
 
 ---
-layout: two-cols-title
-columns: is-6
----
-
-::title::
-
-# Token hygiene and workload identity
-
-::left::
-
-## Token hygiene
-
-- `automountServiceAccountToken: false` when the pod does not need the API
-- One ServiceAccount per application
-- Minimal RBAC, no shared `default` SA
-- Projected tokens are short-lived — still protect them
-
-::right::
-
-## Workload identity
-
-- Pod gets its own cloud IAM role: IRSA / EKS Pod Identity, GKE Workload Identity, Azure Workload Identity
-- The ServiceAccount token is an OIDC token
-- The cloud trusts the cluster as an identity provider
-- Same idea as OIDC for humans, applied to workloads
-
----
 layout: default
 ---
 
 # Where runtime controls break the chain
 
-<AttackChain :blocked="[0, 1, 2, 3, 4, 5]" />
+<AttackChain
+  class="chain-stage"
+  :blocked="[1, 4, 5]"
+  :status="{
+    0: 'the SSRF bug is\nstill in the app',
+    1: 'blocked: egress policy\ndenies 169.254.169.254',
+    2: 'kube-env still holds\nthe kubelet cert',
+    3: 'nodes may still\nread all pods',
+    4: 'blocked: RBAC denies\nreading Secrets',
+    5: 'blocked: PSS restricted,\nno root, no privileged',
+  }"
+/>
 
-<div class="takeaway">
+<!--
 
-These controls break the chain. ==They do not make the cluster safe.==
+These controls break the chain. They do not make the cluster safe.
 
-</div>
+-->
 
 ---
 layout: default

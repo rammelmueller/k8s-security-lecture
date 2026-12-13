@@ -14,6 +14,7 @@
   --deck-accent: #0163a5;
   --deck-danger: #b42318;
   --deck-write: #c45c0e;
+  --deck-ok: #1a7f37;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
   --deck-paper: #f6f8fa;
@@ -183,14 +184,14 @@
   color: var(--deck-muted);
 }
 
-/* Full-height stage for the morphing chain (slide 2). */
-.slidev-layout .chain-morph-stage {
+/* Full-height stage for attack-chain sketches; the SVG centres itself in it. */
+.slidev-layout .chain-stage {
   position: absolute;
   left: 3.5rem;
   right: 3.5rem;
   top: 5rem;
   height: calc(100% - 8rem);
-  width: auto;
+  width: calc(100% - 7rem);
 }
 
 .k8s-map-slide h1 {
@@ -283,6 +284,17 @@
   stroke-linecap: round;
 }
 
+.rough-svg .ink-ok path {
+  fill: none;
+  stroke: var(--deck-ok);
+  stroke-linecap: round;
+}
+
+.rough-svg .ok {
+  fill: var(--deck-ok);
+  opacity: 1;
+}
+
 .rough-svg .dashed path {
   stroke-dasharray: 5 6;
 }
@@ -293,6 +305,11 @@
 
 .rough-svg .danger-fill path {
   fill: color-mix(in srgb, var(--deck-danger) 8%, transparent);
+}
+
+/* Tint behind a blocked step (plain SVG rect under the sketched box). */
+.rough-svg .ok-bg {
+  fill: color-mix(in srgb, var(--deck-ok) 9%, transparent);
 }
 
 .rough-svg .big {
