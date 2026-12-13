@@ -13,7 +13,7 @@
 
   --deck-accent: #0163a5;
   --deck-danger: #b42318;
-  --deck-write: #7047b8;
+  --deck-write: #c45c0e;
   --deck-muted: #6b7280;
   --deck-rule: #d7dce0;
   --deck-paper: #f6f8fa;
@@ -140,6 +140,21 @@
 
 .slidev-layout .takeaway p {
   margin: 0;
+}
+
+/* Inline markers for the read and write path of an API request. */
+/* Same shape as the theme's ==mark==, tinted with the path colour. */
+.slidev-layout .path-read,
+.slidev-layout .path-write {
+  padding: 0.2em 0.4em;
+  border-radius: 0.4em;
+  color: var(--deck-accent);
+  background: color-mix(in srgb, var(--deck-accent) 14%, transparent);
+}
+
+.slidev-layout .path-write {
+  color: var(--deck-write);
+  background: color-mix(in srgb, var(--deck-write) 16%, transparent);
 }
 
 /* Code example under a bullet; left border marks the read or write path. */

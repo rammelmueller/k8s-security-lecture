@@ -159,10 +159,10 @@ columns: is-5
 ::right::
 
 - A request passes up to ==three checkpoints==
-  - Authentication: who are you?
-  - Authorization: may you do this?
-  - Admission: is this OK?
-- Reads stop after authorization
+  - Authentication: who are you? — cert, token, OIDC → user + groups, else 401
+  - Authorization: may you do this? — RBAC, Node · first allow wins, else 403
+  - Admission: is this OK? — e.g. Pod Security
+- <span class="path-read">Reads</span> stop after authorization
 
 <div class="path-code">
 
@@ -173,7 +173,7 @@ kubectl get pods
 
 </div>
 
-- Writes continue through admission into etcd
+- <span class="path-write">Writes</span> continue through admission into etcd
 
 <div class="path-code write">
 
@@ -458,6 +458,7 @@ layout: default
 - base64 is encoding, ==not encryption==
 - Stored unencrypted in etcd by default
 - `get` / `list` on Secrets in a namespace reads all of them
+- Reads never reach admission: ==only RBAC guards Secrets==
 - Anyone who can create pods there can mount them
 
 ---
@@ -523,44 +524,6 @@ layout: default
 <div class="takeaway">
 
 A namespace is a folder, not a wall. Next: what happens when a pod talks to the API?
-
-</div>
-
----
-layout: default
----
-
-# Authentication, authorization, admission
-
-## Authentication · who are you?
-
-x509 certificate, ServiceAccount token, OIDC, webhook, authenticating proxy. The first successful authenticator wins. Result: username + groups.
-
-## Authorization · may you do this?
-
-Node, RBAC, webhook. ==The first allow wins==; if nobody allows: 403. Input: user, groups, verb, resource, namespace.
-
-## Admission · is this OK?
-
-Mutating admission, then validating admission. Built-ins such as Pod Security, plus Kyverno, Gatekeeper or ValidatingAdmissionPolicy.
-
-::note::
-Authentication failure is 401. `system:anonymous` exists only if anonymous access is enabled.
-
----
-layout: default
----
-
-# What admission does not cover
-
-- Admission runs for writes: create, update, delete, connect
-- Reading a Secret is authorized by RBAC, not admission
-- `kubectl exec` is a CONNECT request, so admission sees it
-- After etcd, controllers and the kubelet act on the stored object
-
-<div class="takeaway">
-
-This is why `get` and `list` on Secrets are such sensitive permissions.
 
 </div>
 
@@ -639,43 +602,34 @@ columns: is-6
 
 ::title::
 
-# Ingress, API exposure and metadata
+# One front door: ingress and Gateway API
 
 ::left::
 
-## Ingress and Gateway API
+## Why not NodePort or port-forward?
 
-- One controlled entry point with TLS
-- Gateway API splits roles: infrastructure, platform, app team
-- ingress-nginx was retired in March 2026: plan the migration
-- IngressNightmare (CVE-2025-1974): the controller itself is attack surface
+- NodePort: every node, no TLS, exposed by accident
+- `port-forward`: needs cluster credentials — not for customers
+- Customers need one stable, public address
+
+## The idea: a reverse proxy
+
+- Only the proxy is exposed; apps stay `ClusterIP`
+- Ingress controller or Gateway routes by host and path
 
 ::right::
 
-## API server and metadata
+## What we gain
 
-- Private endpoint or IP allowlist
-- Disable or restrict anonymous access
-- Metadata: IMDSv2 with hop limit 1
-- Prefer workload identity over node credentials
-- Block egress to `169.254.169.254/32`
-
----
-layout: default
----
-
-# Cloud metadata and node credentials
-
-- `169.254.169.254` hands out node credentials
-- SSRF + metadata is a recurring cloud takeover pattern: Shopify 2018, Capital One 2019, SCARLETEEL 2023
-- Countermeasures:
-  - IMDSv2 with hop limit 1
-  - GKE metadata server / cloud workload identity
-  - Egress NetworkPolicy — but `hostNetwork` pods bypass it
+- ==One entry point== to watch, patch and harden
+- TLS terminated in one place, certificates managed centrally
+- Central place for authentication, rate limits, WAF and access logs
+- Apps never listen on a node port
+- Gateway API splits roles: infrastructure, platform, app team
 
 <div class="takeaway">
 
-The application bug was the entry point. The ==node identity== made it serious.
+The proxy is now attack surface itself: IngressNightmare (CVE-2025-1974); ingress-nginx was retired in March 2026.
 
 </div>
 
@@ -685,11 +639,11 @@ layout: default
 
 # Where identity controls break the chain
 
-<AttackChain :blocked="[1, 2, 3, 4]" />
+<AttackChain :blocked="[4]" />
 
 <div class="takeaway">
 
-The SSRF may still exist, but the credentials and the token are no longer within reach.
+The node credentials still leak — but least-privilege RBAC ==keeps the Secrets out of reach==.
 
 </div>
 
@@ -1097,8 +1051,8 @@ layout: default
 | Attack step | Blocked or detected by |
 |---|---|
 | SSRF in the app | Egress NetworkPolicy, input validation |
-| Request to the metadata API | IMDSv2 / metadata concealment, workload identity |
-| Node credentials → API | Node authorizer, private API endpoint |
+| Request to the metadata API | Egress NetworkPolicy, workload identity |
+| Node credentials → API | Node authorizer, workload identity |
 | List pods, read a Secret | Least-privilege RBAC, projected tokens |
 | `exec` → root in the container | RBAC, PSA `restricted`, securityContext |
 | Any of the above | Audit logging, runtime detection |

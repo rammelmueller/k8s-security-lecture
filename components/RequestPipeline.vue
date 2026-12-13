@@ -4,11 +4,11 @@ import { createSketch } from './rough'
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const W = 430
-const H = 420
+const H = 452
 const BOX_X = 70
 const BOX_W = 250
 const BOX_H = 30
-const STEP = 41
+const STEP = 50
 const TOP = 14
 
 const steps = [
