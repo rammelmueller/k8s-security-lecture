@@ -10,7 +10,9 @@ const props = withDefaults(defineProps<{ step?: number }>(), { step: 0 })
 const svgEl = ref<SVGSVGElement | null>(null)
 const NS = 'http://www.w3.org/2000/svg'
 const W = 520
-const H = 400
+// Cropped to the drawing: y from Y0 to Y0 + H.
+const Y0 = 112
+const H = 260
 
 function layer(svg: SVGSVGElement, n: number) {
   const g = document.createElementNS(NS, 'g')
@@ -26,10 +28,27 @@ function paperCircle(parent: SVGElement, cx: number, cy: number, r: number) {
   parent.appendChild(c)
 }
 
+// Head + rounded shoulders, same proportions as the overview map.
 function person(sketch: ReturnType<typeof createSketch>, g: SVGElement, x: number, y: number) {
-  sketch.circle(g, x, y, 34)
-  sketch.path(g, `M${x - 22},${y + 78} C${x - 22},${y + 22} ${x + 22},${y + 22} ${x + 22},${y + 78}`)
+  sketch.circle(g, x, y, 22)
+  sketch.path(g, `M ${x - 13} ${y + 50} C ${x - 14} ${y + 18}, ${x + 14} ${y + 18}, ${x + 13} ${y + 50}`)
 }
+
+// Same cloud outline as the overview map's "Internet".
+function cloud(sketch: ReturnType<typeof createSketch>, g: SVGElement, cx: number, cy: number) {
+  sketch.path(g, `M ${cx - 52} ${cy + 18}
+     C ${cx - 78} ${cy + 18}, ${cx - 74} ${cy - 8}, ${cx - 50} ${cy - 8}
+     C ${cx - 48} ${cy - 30}, ${cx - 14} ${cy - 32}, ${cx - 4} ${cy - 16}
+     C ${cx + 8} ${cy - 34}, ${cx + 46} ${cy - 28}, ${cx + 44} ${cy - 6}
+     C ${cx + 72} ${cy - 8}, ${cx + 74} ${cy + 18}, ${cx + 50} ${cy + 18} Z`)
+}
+
+// Node geometry, matching the overview map: open walls on a ground line.
+const NODE_X = 250
+const NODE_W = 140
+const NODE_Y = 150
+const BASE_Y = 360
+const APP = { x: NODE_X + NODE_W / 2, y: 250 }
 
 function draw() {
   const svg = svgEl.value
@@ -41,41 +60,54 @@ function draw() {
 
   // Layer 0: node, API server, kubelet, registries, developer with cert.
   const base = layer(svg, 0)
-  sketch.rect(base, 230, 150, 120, 220)
-  paperCircle(base, 236, 150, 32)
-  sketch.circle(base, 236, 150, 64)
-  sketch.text(base, 236, 155, 'API', 'lbl', 'middle')
-  sketch.rect(base, 250, 196, 86, 22, 'dashed')
-  sketch.text(base, 293, 211, 'kubelet', 'sub', 'middle')
-  sketch.path(base, 'M402,92 C392,70 420,52 440,64 C452,42 492,44 498,70 C520,72 522,102 500,108 C504,128 470,134 458,120 C440,136 404,128 410,108 C392,106 390,94 402,92 Z')
-  sketch.text(base, 456, 86, 'public', 'sub', 'middle')
-  sketch.text(base, 456, 101, 'registries', 'sub', 'middle')
-  sketch.arrow(base, 338, 204, 404, 126)
-  sketch.text(base, 382, 190, 'pull images', 'sub')
-  person(sketch, base, 62, 190)
-  sketch.text(base, 62, 290, 'developer', 'sub', 'middle')
-  sketch.rect(base, 108, 148, 40, 28)
-  sketch.text(base, 128, 166, 'cert', 'sub mono', 'middle')
-  sketch.path(base, 'M92,236 C130,200 160,170 200,156')
-  sketch.arrow(base, 190, 160, 202, 155)
+  sketch.line(base, NODE_X, NODE_Y, NODE_X, BASE_Y, 'soft')
+  sketch.line(base, NODE_X + NODE_W, NODE_Y, NODE_X + NODE_W, BASE_Y, 'soft')
+  sketch.line(base, NODE_X + 8, NODE_Y, NODE_X + NODE_W - 8, NODE_Y, 'soft')
+  sketch.line(base, NODE_X - 14, BASE_Y, NODE_X + NODE_W + 14, BASE_Y)
+  sketch.text(base, NODE_X + NODE_W / 2 + 18, NODE_Y - 6, 'node', 'sub', 'middle')
+
+  paperCircle(base, NODE_X + 12, NODE_Y + 10, 31)
+  sketch.circle(base, NODE_X + 12, NODE_Y + 10, 62)
+  sketch.text(base, NODE_X + 12, NODE_Y + 8, 'API', 'title', 'middle')
+  sketch.text(base, NODE_X + 12, NODE_Y + 22, 'server', 'sub', 'middle')
+
+  const kx = APP.x - 37
+  const ky = BASE_Y - 32
+  sketch.rect(base, kx, ky, 74, 22, 'soft dashed')
+  sketch.text(base, kx + 37, ky + 15, 'kubelet', 'sub', 'middle')
+
+  // Registries sit left of the node, level with the kubelet.
+  cloud(sketch, base, 105, ky + 11)
+  sketch.text(base, 105, ky + 8, 'public', 'sub', 'middle')
+  sketch.text(base, 105, ky + 22, 'registries', 'sub', 'middle')
+  sketch.arrow(base, kx - 4, ky + 11, 184, ky + 11)
+  sketch.text(base, 216, ky + 2, 'pull images', 'sub', 'middle')
+
+  person(sketch, base, 62, 150)
+  sketch.text(base, 62, 218, 'developer', 'sub', 'middle')
+  sketch.rect(base, 134, 122, 40, 26)
+  sketch.text(base, 154, 139, 'cert', 'sub mono', 'middle')
+  sketch.path(base, 'M 86 178 C 130 150, 180 148, 226 158')
+  sketch.arrow(base, 216, 157, 228, 159)
 
   // Layer 1: the app pod.
   if (props.step >= 1) {
     const app = layer(svg, 1)
-    sketch.ellipse(app, 290, 300, 36, 20)
-    sketch.text(app, 290, 305, 'app', 'lbl', 'middle')
+    sketch.ellipse(app, APP.x, APP.y, 32, 20)
+    sketch.text(app, APP.x, APP.y + 4, 'app', 'lbl', 'middle')
   }
 
   // Layer 2: a colleague reaches the app through a node port.
   if (props.step >= 2) {
     const peer = layer(svg, 2)
-    sketch.rect(peer, 343, 292, 14, 16)
-    sketch.text(peer, 368, 286, ':30080', 'sub mono')
-    sketch.line(peer, 343, 300, 328, 300)
-    person(sketch, peer, 456, 268)
-    sketch.text(peer, 456, 368, 'colleague', 'sub', 'middle')
-    sketch.path(peer, 'M430,330 C410,320 380,306 360,302')
-    sketch.arrow(peer, 372, 304, 359, 301)
+    const px = NODE_X + NODE_W - 7
+    sketch.rect(peer, px, APP.y - 8, 14, 16)
+    sketch.text(peer, px + 22, APP.y - 14, ':30080', 'sub mono')
+    sketch.line(peer, px, APP.y, APP.x + 32, APP.y)
+    person(sketch, peer, 474, 236)
+    sketch.text(peer, 474, 306, 'colleague', 'sub', 'middle')
+    sketch.path(peer, `M 458 270 C 440 262, 420 254, ${px + 16} ${APP.y + 1}`)
+    sketch.arrow(peer, px + 26, APP.y + 2, px + 15, APP.y + 1)
   }
 }
 
@@ -87,7 +119,7 @@ watch(() => props.step, draw)
   <svg
     ref="svgEl"
     class="rough-svg simple-cluster"
-    :viewBox="`0 0 ${W} ${H}`"
+    :viewBox="`0 ${Y0} ${W} ${H}`"
     role="img"
     aria-label="Single-node cluster with API server, kubelet and the people talking to it"
   />
@@ -112,8 +144,17 @@ watch(() => props.step, draw)
   fill: var(--deck-accent);
 }
 
+.rough-svg.simple-cluster .soft path {
+  opacity: 0.45;
+}
+
 .rough-svg.simple-cluster .dashed path {
-  stroke-dasharray: 4 5;
+  stroke-dasharray: 5 6;
+}
+
+.rough-svg.simple-cluster .title {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .rough-svg.simple-cluster .paper {

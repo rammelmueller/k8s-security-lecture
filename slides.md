@@ -116,6 +116,7 @@ Each step adds a new trust assumption.
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
@@ -252,6 +253,7 @@ kubectl auth can-i --list
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
@@ -329,6 +331,7 @@ The risk comes from the ==permissions bound to the token==.
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lm
 ---
 
 ::title::
