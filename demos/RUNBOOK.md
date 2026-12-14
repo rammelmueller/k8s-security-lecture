@@ -17,14 +17,12 @@ export EMAIL="you@example.com"   # Let's Encrypt contact, set once
 
 ```bash
 ./scripts/preflight.sh
-./cluster/node-labels.sh
 kubectl apply -f manifests/00-namespaces.yaml
 ./scripts/smoke.sh
 ```
 
 Expected: nodes Ready, a CNI pod, CoreDNS, ingress + cert-manager present
-(warnings are fine if you install them in section 4), `demo=infra`/`demo=app`
-labels, `smoke` prints `http 200`.
+(warnings are fine if you install them in section 4), `smoke` prints `http 200`.
 
 ---
 
@@ -116,29 +114,25 @@ kubectl apply -f manifests/stage0b/zelte-deploy.yaml
 ./scripts/wait-ready.sh
 ```
 
-- [ ] One pod each in `reservierung`, `payment`, `zelte`, scheduled on the
-  `demo=app` node.
+- [ ] One pod each in `reservierung`, `payment`, `zelte`, all Running.
 
-### Slide 18 — a namespace escape
+### Slide 17 — a namespace escape
 
 ```bash
 kubectl exec -n reservierung deploy/reservierung -- \
   sh -c 'curl -s -m 3 payment.payment.svc.cluster.local | head -5'
 
-kubectl apply -f manifests/stage0b/escape-pod.yaml
-kubectl wait --for=condition=Ready pod/escape-pod -n reservierung --timeout=120s
-kubectl exec -it -n reservierung escape-pod -- nsenter -t 1 -m -u -i -n -p sh
+kubectl apply -f manifests/stage0b/log-peek-pod.yaml
+kubectl wait --for=condition=Ready pod/log-peek -n reservierung --timeout=120s
+kubectl exec -n reservierung log-peek -- ls /hostlogs
+kubectl exec -n reservierung log-peek -- \
+  sh -c 'tail -n 5 /hostlogs/payment_*/payment/*.log'
 ```
 
-Inside the host shell:
-
-```sh
-ps -ef | grep -E 'nginx|payment' | head
-exit
-```
-
-- [ ] `ps` shows the `payment` nginx processes: the namespace did not protect
-  them. The Pod is `privileged` + `hostPID` on the app node.
+- [ ] `ls` shows `payment_*`, `reservierung_*` and `zelte_*` log directories.
+- [ ] `tail` shows `payment`'s nginx access log, including the request from
+  the first demo: the namespace did not protect it. The Pod mounts the node's
+  `/var/log/pods` via `hostPath` on the app node.
 
 ### Slide 20 — Secrets and etcd
 

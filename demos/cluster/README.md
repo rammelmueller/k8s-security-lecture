@@ -10,20 +10,13 @@ rke2.
   lecture, say so if asked.
 - rke2's default CNI is **Canal** (Calico + Flannel). Calico enforces
   NetworkPolicy, so the netpol demo works without swapping to Cilium.
-- The server runs the API, etcd and platform components; the agent runs the
+- The server runs the API, etcd and platform components; the agent can run the
   demo workloads.
 
-## Node labels
+## Scheduling
 
-The manifests pin workloads with `nodeSelector: demo: app` so `payment`,
-`reservierung` and the escape pod land on the same node.
-
-```bash
-./cluster/node-labels.sh
-kubectl get nodes -L demo
-```
-
-Expected: the server has `demo=infra`, the agent has `demo=app`.
+The demo manifests do not pin Pods to nodes; placement is left to the
+scheduler.
 
 ## Networking and security groups
 

@@ -16,8 +16,6 @@ spec:
       labels:
         app: zelte
     spec:
-      nodeSelector:
-        demo: app
       containers:
       - name: zelte
         image: nginx:1.27-alpine

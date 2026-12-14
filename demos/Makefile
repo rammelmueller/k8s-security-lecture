@@ -1,14 +1,11 @@
 SHELL := bash
-.PHONY: help preflight labels ns stage0 stage0b secrets rbac ingress psa netpol smoke reset
+.PHONY: help preflight ns stage0 stage0b secrets rbac ingress psa netpol smoke reset
 
 help:
-	@echo "targets: preflight labels ns stage0 stage0b secrets rbac ingress psa netpol smoke reset"
+	@echo "targets: preflight ns stage0 stage0b secrets rbac ingress psa netpol smoke reset"
 
 preflight:
 	./scripts/preflight.sh
-
-labels:
-	./cluster/node-labels.sh
 
 ns:
 	kubectl apply -f manifests/00-namespaces.yaml

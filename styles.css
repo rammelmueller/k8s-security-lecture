@@ -476,6 +476,19 @@
   margin-right: 3.5rem;
 }
 
+/* Combined namespace lists: tighten spacing so the column clears the footer. */
+.slidev-layout.namespaces-slide .right-col h2 + ul {
+  margin-top: 0.8em;
+}
+
+.slidev-layout.namespaces-slide .right-col ul + h2 {
+  margin-top: 1.25rem;
+}
+
+.slidev-layout.namespaces-slide .right-col li {
+  margin-bottom: 0.4em;
+}
+
 /* Stacked tool comparison cards (e.g. policy engines). */
 .slidev-layout .tool-cards {
   display: flex;

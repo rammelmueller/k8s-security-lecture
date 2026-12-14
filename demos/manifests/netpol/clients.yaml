@@ -7,8 +7,6 @@ metadata:
   namespace: reservierung
 spec:
   restartPolicy: Never
-  nodeSelector:
-    demo: app
   containers:
   - name: client
     image: curlimages/curl:8.10.1
@@ -21,8 +19,6 @@ metadata:
   namespace: zelte
 spec:
   restartPolicy: Never
-  nodeSelector:
-    demo: app
   containers:
   - name: client
     image: curlimages/curl:8.10.1

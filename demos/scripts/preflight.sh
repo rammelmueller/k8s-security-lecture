@@ -70,10 +70,6 @@ else
 fi
 
 echo
-echo "== node labels (apps use nodeSelector demo=app) =="
-kubectl get nodes -L demo
-
-echo
 echo "== public IP hint (nip.io) =="
 echo "Set NODE_IP to the PUBLIC IP of the ingress node (EC2 console, or run on"
 echo "that node: curl -s https://checkip.amazonaws.com)."

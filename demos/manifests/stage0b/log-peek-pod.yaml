@@ -1,0 +1,21 @@
+# Slide 17: a Pod in reservierung mounts the node's pod log directory and
+# reads payment's logs without any permission in the payment namespace.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: log-peek
+  namespace: reservierung
+spec:
+  containers:
+  - name: peek
+    image: busybox:1.36
+    command: ["sleep", "infinity"]
+    volumeMounts:
+    - name: pod-logs
+      mountPath: /hostlogs
+      readOnly: true
+  volumes:
+  - name: pod-logs
+    hostPath:
+      path: /var/log/pods
+      type: Directory

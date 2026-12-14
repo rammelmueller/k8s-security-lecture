@@ -2,11 +2,12 @@
 // Single-node cluster sketch, built up in layers through Stage 0:
 // 0 = fresh cluster + developer, 1 = + app pod, 2 = + colleague via NodePort,
 // 3 = cluster grows: second node, more apps, second developer (no colleague).
+// namespaces = draw dashed namespace boxes around the deployed apps.
 // The newest layer is drawn in the accent colour, everything older in ink.
 import { computed, onMounted, ref, watch } from 'vue'
 import { createSketch } from './rough'
 
-const props = withDefaults(defineProps<{ step?: number }>(), { step: 0 })
+const props = withDefaults(defineProps<{ step?: number; namespaces?: boolean }>(), { step: 0, namespaces: false })
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const NS = 'http://www.w3.org/2000/svg'
@@ -89,11 +90,27 @@ function draw() {
   sketch.path(base, 'M 86 178 C 130 150, 180 148, 226 158')
   sketch.arrow(base, 216, 157, 228, 159)
 
+  // Namespace boxes around the deployed apps; drawn before the pods so the ellipses stay on top.
+  if (props.namespaces && props.step >= 3) {
+    const ns = document.createElementNS(NS, 'g')
+    ns.setAttribute('class', 'namespaces')
+    svg.appendChild(ns)
+
+    const box = (cx: number, cy: number, w: number, h: number, label: string, labelY: number) => {
+      sketch.rect(ns, cx - w / 2, cy - h / 2, w, h, 'ink dashed soft-fill')
+      sketch.text(ns, cx, labelY, label, 'sub mono', 'middle')
+    }
+
+    box(APP.x, APP.y, 116, 64, 'ns: reservierung', APP.y - 38)
+    box(NODE_X + NODE_W + 50 + NODE_W / 2, 200, 116, 56, 'ns: payment', 200 - 33)
+    box(NODE_X + NODE_W + 50 + NODE_W / 2, 266, 116, 56, 'ns: zelte', 266 + 40)
+  }
+
   // Layer 1: the app pod.
   if (props.step >= 1) {
     const app = layer(svg, 1)
-    sketch.ellipse(app, APP.x, APP.y, 32, 20)
-    sketch.text(app, APP.x, APP.y + 4, 'app', 'lbl', 'middle')
+    sketch.ellipse(app, APP.x, APP.y, props.namespaces ? 46 : 32, 20)
+    sketch.text(app, APP.x, APP.y + 4, props.namespaces ? 'reservierung' : 'app', 'lbl', 'middle')
   }
 
   // Layer 2: a colleague reaches the app through a node port.

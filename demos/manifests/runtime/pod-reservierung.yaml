@@ -9,8 +9,6 @@ metadata:
     app: reservierung
 spec:
   restartPolicy: Never
-  nodeSelector:
-    demo: app
   containers:
   - name: reservierung
     image: nginx:1.27-alpine

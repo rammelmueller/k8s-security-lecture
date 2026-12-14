@@ -567,6 +567,7 @@ columns: is-6
 ## What NodePort does
 
 - Opens a port (30000–32767) on ==every== node, on every interface
+- ==Unintended exposure==: public node IPs or an open security-group rule make it reachable — and scannable — from the internet
 - Anyone who reaches a node reaches the app — not just your colleague
 - No TLS and no authentication in front of the app
 - Bypasses ingress, WAF and central access logs
@@ -614,6 +615,8 @@ More apps, more people. It is still one cluster.
 ---
 layout: two-cols-title
 columns: is-6
+align: l-lm-lt
+class: namespaces-slide
 ---
 
 ::title::
@@ -622,14 +625,16 @@ columns: is-6
 
 ::left::
 
+<SimpleCluster :step="3" :namespaces="true" />
+
+::right::
+
 ## Gives you
 
 - A name scope
 - An ==attachment point== for RBAC, quotas, Pod Security, NetworkPolicies
 - Secret and ConfigMap references within the namespace only
 - Cleanup via `kubectl delete namespace`
-
-::right::
 
 ## Does not give you
 
@@ -641,17 +646,6 @@ columns: is-6
 
 ::note::
 Cluster-scoped resources: `kubectl api-resources --namespaced=false`.
-
----
-layout: default
----
-
-# Kubernetes vs. Linux namespaces
-
-<NamespaceWall />
-
-::note::
-Kubernetes namespace = an API object. Linux namespace = a kernel isolation primitive.
 
 ---
 layout: two-cols-title
@@ -672,21 +666,44 @@ columns: is-6
 
 ::right::
 
-## Escaping the namespace
+## Demo 1: cross-namespace call
 
 ```bash
-# reservierung talks to payment
 kubectl exec -n reservierung deploy/reservierung -- \
   curl payment.payment.svc.cluster.local
-
-# privileged + hostPID
-kubectl exec -it escape-pod -- \
-  nsenter -t 1 -m -u -i -n -p sh
-ps aux
 ```
 
+## Demo 2: hostPath node logs
+
+```bash
+kubectl apply -f manifests/stage0b/log-peek-pod.yaml
+kubectl exec -n reservierung log-peek -- ls /hostlogs
+kubectl exec -n reservierung log-peek -- \
+  sh -c 'tail -n 5 /hostlogs/payment_*/payment/*.log'
+```
+
+<div class="small">
+
+Explanation:
+
+- `hostPath` mounts a node directory (`/var/log/pods`) into the Pod
+- `ls` shows `payment_*` logs — the namespace did not protect them
+
+</div>
+
 ::note::
-The second command shows `payment` processes. The namespace did not protect them.
+Demo 1's request shows up in `payment`'s log. The namespace did not protect it.
+
+---
+layout: default
+---
+
+# Kubernetes vs. Linux namespaces
+
+<NamespaceWall />
+
+::note::
+Kubernetes namespace = an API object. Linux namespace = a kernel isolation primitive.
 
 ---
 layout: default
@@ -701,10 +718,11 @@ layout: default
 | Who can escape to the node? | Runtime security |
 | How much can a namespace use? | Quotas |
 | Which rules apply inside it? | Policy as code |
+| Who acts across namespaces? | Platform / controllers |
 
 <RoughCallout>
 
-A namespace is a folder, not a wall.
+A namespace is a folder, not a wall — an API scope, not node, network or kernel isolation.
 
 </RoughCallout>
 
@@ -2005,11 +2023,9 @@ align: l-lt-lt
 
 ::left::
 
-## Secrets and backups
+## Encryption and backups
 
 - `EncryptionConfiguration` with KMS v2 envelope encryption
-- External Secrets Operator syncs into Kubernetes Secrets
-- CSI Secrets Store mounts directly, no Secret object
 - Backups (etcd snapshots, Velero) contain every Secret: encrypt them, restrict access, test restores
 
 ## Baseline

@@ -8,8 +8,7 @@ and one agent (see `cluster/README.md`).
 
 ```bash
 cd demos
-./scripts/preflight.sh          # cluster, CNI, ingress, cert-manager, labels
-./cluster/node-labels.sh        # demo=infra / demo=app
+./scripts/preflight.sh          # cluster, CNI, ingress, cert-manager
 kubectl apply -f manifests/00-namespaces.yaml
 kubectl apply -f manifests/stage0/app-pod.yaml
 ```
@@ -36,7 +35,7 @@ images and keep the slide commands:
 | `wiesnly/reservierung:latest` | `nginx:1.27-alpine` | starts with `apk add curl`, so `curl` works inside |
 | `payment`, `zelte` | `nginx:1.27-alpine` | plain HTTP responder on :80 |
 | netpol clients | `curlimages/curl:8.10.1` | `curl` is the entrypoint |
-| escape pod | `nicolaka/netshoot:latest` | `nsenter`, full `ps`, `curl` |
+| log peek pod | `busybox:1.36` | reads node `/var/log/pods` via `hostPath` |
 | non-root demo | `nginx`, `nginxinc/nginx-unprivileged` | exactly as the slide |
 
 If a pod has no egress to Alpine's package mirror, `curl` may be missing; run
@@ -46,10 +45,9 @@ If a pod has no egress to Alpine's package mirror, `curl` may be missing; run
 
 ```
 cluster/README.md          rke2 prerequisites, ingress, cert-manager, nip.io, SG
-cluster/node-labels.sh     demo=infra / demo=app
 manifests/00-namespaces.yaml
 manifests/stage0/          app Pod, NodePort, token-hygiene SA+Pod
-manifests/stage0b/         reservierung/payment/zelte Deployments, escape Pod
+manifests/stage0b/         reservierung/payment/zelte Deployments, log-peek Pod
 manifests/secrets/         db Secret, peek Pod, etcd fallback namespace/pod
 manifests/rbac/            secret-reader ClusterRole, illustrative Role/RoleBinding
 manifests/ingress/         Let's Encrypt staging/prod issuers, Ingress
@@ -69,7 +67,7 @@ RUNBOOK.md                 step-by-step in slide order
 | 12 | token hygiene | `manifests/stage0/sa-hardened-pod.yaml` |
 | 13–14 | NodePort | `manifests/stage0/service-nodeport.yaml` |
 | 15 | cluster grows | `manifests/stage0b/*-deploy.yaml` |
-| 18 | namespace escape | `manifests/stage0b/escape-pod.yaml` |
+| 17 | namespace escape | `manifests/stage0b/log-peek-pod.yaml` |
 | 20 | Secret + etcd | `manifests/secrets/db-secret.yaml`, `scripts/etcd-secret.sh` |
 | 21 | mount a Secret | `manifests/secrets/peek-pod.yaml` |
 | 25 | token anatomy | RUNBOOK |
