@@ -327,14 +327,14 @@ layout: default
 - In practice, often everyone gets a copy
   - ==Catch it early== or it will spread (or you'll need a new cluster)
 
-<div class="takeaway ok">
+<RoughCallout tone="ok">
 
-**Prefer other solutions:** 
+**Prefer other solutions:**
 - **OIDC/SSO** for humans (IdP, MFA, offboarding)
-- **short-lived ServiceAccount tokens / workload identity** for workloads 
+- **short-lived ServiceAccount tokens / workload identity** for workloads
 - managed access via **EKS access entries, AKS + Entra ID, GKE identities**.
 
-</div>
+</RoughCallout>
 
 <!-- 
 
@@ -350,6 +350,7 @@ Kube API Server kontrolliert nicht ob das Zertifikat invalidiert wurde - gilt im
 layout: two-cols-title
 columns: is-6
 align: l-lm-lt
+clicks: 1
 ---
 
 ::title::
@@ -362,8 +363,10 @@ align: l-lm-lt
 
 ::right::
 
+<div class="code-compact">
+
 ```bash
-kubectl apply -f app.yaml
+kubectl apply -f manifests/stage0/app-pod.yaml
 ```
 
 ```yaml
@@ -376,15 +379,40 @@ metadata:
     app: reservierung
 spec:
   containers:
-    - name: reservierung
-      image: wiesnly/reservierung:latest
+  - name: reservierung
+    image: nginx:1.27-alpine
+    command: ["/bin/sh", "-c"]
+    args:
+    - apk add --no-cache curl >/dev/null 2>&1 || true;
+      exec nginx -g 'daemon off;'
+    ports:
+    - containerPort: 80
 ```
 
-<div class="takeaway">
-
-No ServiceAccount in the manifest — ==the pod gets one anyway==.
-
 </div>
+
+<RoughCallout v-click>
+
+No ServiceAccount in the manifest — the pod gets one anyway.
+
+</RoughCallout>
+
+<!-- 
+
+- Normaler Cluster so wie wir den erstmal aufsetzen
+- Interkation mit admin cert wo wir wissen, dass das schlecht ist aber OK for now
+- Jetzt: Erste App, wir deployen unser manifest, app läuft
+- Typisch am Anfang: Public registries
+  - Das muss nicht schlecht sein, geht aber sicherer
+  - Kommen wir später noch dazu
+
+Soweit so gut. Was übersieht man hier gerne?
+- ServiceAccount
+- Das ist wie Pods mit der API reden
+- Wird per default dem Pod zur Verfügung gestellt, erlaubt mit der API zu reden
+
+
+ -->
 
 ---
 layout: two-cols-title
@@ -404,6 +432,12 @@ columns: is-6
 - ==Projected tokens==: time-limited, audience-bound, bound to the pod
 - `default` has almost no rights — until someone binds rights to it
 
+<RoughCallout tone="danger">
+
+The risk comes from **permissions bound to the token**.
+
+</RoughCallout>
+
 ::right::
 
 ## Demo: from inside the pod
@@ -411,18 +445,22 @@ columns: is-6
 ```bash
 kubectl exec -it reservierung -- sh
 
+# API Host
+echo $KUBERNETES_SERVICE_HOST
+
+# Token lives here
 cd /var/run/secrets/kubernetes.io/serviceaccount
-API=https://kubernetes.default.svc
+cat token
+
+# Try reading the pods in the namespace
 curl --cacert ca.crt \
   -H "Authorization: Bearer $(cat token)" \
-  $API/api/v1/namespaces/default/pods
+  https://$KUBERNETES_SERVICE_HOST/api/v1/namespaces/default/pods
 ```
 
-<div class="takeaway">
+<!-- 
 
-The risk comes from the ==permissions bound to the token==.
-
-</div>
+ -->
 
 ---
 layout: two-cols-title
@@ -437,8 +475,8 @@ columns: is-6
 
 - ==One ServiceAccount== per application
 - Leave `default` without any rights
-- No token mounted unless the app calls the API
-- Bind only the RBAC the app needs
+- No token should be mounted unless the app calls the API
+- Give the token only the permissions the app needs
 - Short-lived tokens are still credentials
 
 ::right::
@@ -646,11 +684,11 @@ layout: default
 | How much can a namespace use? | Quotas |
 | Which rules apply inside it? | Policy as code |
 
-<div class="takeaway">
+<RoughCallout>
 
 A namespace is a folder, not a wall.
 
-</div>
+</RoughCallout>
 
 ---
 layout: two-cols-title
@@ -715,11 +753,11 @@ columns: is-6
 - `get` / `list` Secrets in a namespace reads all of them
 - Pod creators can ==mount every Secret== there
 
-<div class="takeaway">
+<RoughCallout>
 
 The namespace scopes the name, not who can read it.
 
-</div>
+</RoughCallout>
 
 ::right::
 
@@ -1035,7 +1073,7 @@ columns: is-6
 - Central place for authentication, rate limits, WAF and access logs
 - Apps never listen on a node port
 
-<div class="takeaway danger">
+<RoughCallout tone="danger">
 
 **The reverse proxy is now attack surface itself!**
 
@@ -1043,7 +1081,7 @@ columns: is-6
 - [nginx2root](https://nginx2root.com/)
 - [Traefik CVEs](https://cystack.net/vulnerability-database/providers/traefik/products/traefik)
 
-</div>
+</RoughCallout>
 
 ::note::
 <sup>1</sup> The community ingress-nginx controller was retired in March 2026.
@@ -1643,11 +1681,11 @@ align: l-lt-lt
 - Cloud access per ServiceAccount: workload identity (EKS, GKE, Azure) instead of stored keys
 - A namespace admin can still create pods, and thereby reach the node
 
-<div class="takeaway">
+<RoughCallout>
 
-A namespace is a tenancy unit for ==colleagues==, not a hard boundary against ==attackers==.
+A namespace is a tenancy unit for **colleagues**, not a hard boundary against **attackers**.
 
-</div>
+</RoughCallout>
 
 ::note::
 The zelte team joins: they get the same package as everyone else, generated, not hand-made.
@@ -1791,11 +1829,11 @@ layout: default
 
 <SignatureFlow />
 
-<div class="takeaway">
+<RoughCallout>
 
-Keyless signing with Sigstore: the CI identity is the trust anchor. Verification checks ==issuer + subject==, then admission allows or rejects the image.
+Keyless signing with Sigstore: the CI identity is the trust anchor. Verification checks **issuer + subject**, then admission allows or rejects the image.
 
-</div>
+</RoughCallout>
 
 ::note::
 Kyverno `verifyImages` or Sigstore policy-controller. Unsigned images never reach the kubelet.
@@ -1892,11 +1930,11 @@ align: l-lt-lt
   - Anonymous requests
 - The Kubernetes counterpart to CloudTrail / Azure Activity Log
 
-<div class="takeaway">
+<RoughCallout>
 
-Without audit logs, ==nobody can tell== what happened.
+Without audit logs, **nobody can tell** what happened.
 
-</div>
+</RoughCallout>
 
 ::note::
 The stolen token from Stage 2 reads a Secret in payment: one line in the audit log.
@@ -2034,11 +2072,11 @@ Kubernetes has many layers that we can control.
 
 </div>
 
-<div class="takeaway panel">
+<RoughCallout>
 
 **Match controls to your threat model**, and add them as it grows.
 
-</div>
+</RoughCallout>
 
 ::right::
 

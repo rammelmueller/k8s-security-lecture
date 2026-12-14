@@ -154,48 +154,51 @@
   font-weight: 300;
 }
 
-/* One-sentence takeaway at the end of a content slide. */
-.slidev-layout .takeaway {
+.slidev-layout .rough-callout {
+  position: relative;
+  width: 100%;
   margin-top: 1.5rem;
-  padding-left: 0.75rem;
-  border-left: 3px solid var(--deck-accent);
+  box-sizing: border-box;
 }
 
-.slidev-layout .takeaway p {
-  margin: 0;
+.slidev-layout .rough-callout__border {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 
-/* Warning variant: red bar and a light red panel. */
-.slidev-layout .takeaway.danger {
-  padding: 0.7rem 1rem;
-  border-left-color: var(--deck-danger);
-  border-radius: 0 0.3em 0.3em 0;
-  background: color-mix(in srgb, var(--deck-danger) 8%, transparent);
+.slidev-layout .rough-callout__body {
+  position: relative;
+  z-index: 1;
+  padding: 1rem 1.1rem;
+  line-height: 1.35;
+  color: var(--deck-accent);
 }
 
-/* Panel variant: accent bar and a light accent panel, for the key message. */
-.slidev-layout .takeaway.panel {
-  padding: 0.7rem 1rem;
-  border-radius: 0 0.3em 0.3em 0;
-  background: color-mix(in srgb, var(--deck-accent) 8%, transparent);
-}
-
-.slidev-layout .takeaway.danger ul {
-  margin: 0.4rem 0 0;
-}
-
-.slidev-layout .takeaway.danger strong {
+.slidev-layout .rough-callout.tone-danger .rough-callout__body {
   color: var(--deck-danger);
 }
 
-.slidev-layout .takeaway.ok {
-  padding: 0.7rem 1rem;
-  border-left-color: var(--deck-ok);
-  border-radius: 0 0.3em 0.3em 0;
-  background: color-mix(in srgb, var(--deck-ok) 8%, transparent);
+.slidev-layout .rough-callout.tone-ok .rough-callout__body {
+  color: var(--deck-ok);
 }
 
-.slidev-layout .takeaway.ok strong {
+.slidev-layout .rough-callout__body p {
+  margin: 0;
+}
+
+.slidev-layout .rough-callout__body ul {
+  margin: 0.4rem 0 0;
+}
+
+.slidev-layout .rough-callout.tone-danger strong {
+  color: var(--deck-danger);
+}
+
+.slidev-layout .rough-callout.tone-ok strong {
   color: var(--deck-ok);
 }
 
