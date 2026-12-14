@@ -528,8 +528,12 @@ align: l-lm-lt
 
 ::right::
 
+```bash
+kubectl apply -f manifests/stage0/service-nodeport.yaml
+```
+
 ```yaml
-# service.yaml
+# service-nodeport.yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -539,13 +543,14 @@ spec:
   selector:
     app: reservierung
   ports:
-    - port: 80
-      nodePort: 30080
+  - port: 80
+    targetPort: 80
+    nodePort: 30080
 ```
 
 ```bash
-kubectl apply -f service.yaml
-curl http://<node-ip>:30080
+curl http://<worker-ip>:30080
+curl http://<master-ip>:30080
 ```
 
 ---

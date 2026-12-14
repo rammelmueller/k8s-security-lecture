@@ -7,7 +7,6 @@ metadata:
   labels:
     app: reservierung
 spec:
-  automountServiceAccountToken: false
   containers:
   - name: reservierung
     image: nginx:1.27-alpine
