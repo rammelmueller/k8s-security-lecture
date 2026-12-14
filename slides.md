@@ -458,9 +458,22 @@ curl --cacert ca.crt \
   https://$KUBERNETES_SERVICE_HOST/api/v1/namespaces/default/pods
 ```
 
-<!-- 
+```bash
+# From outside: what can the pod's identity do?
+kubectl auth can-i --list \
+  --as=system:serviceaccount:default:default \
+  -n default
+```
 
- -->
+<!-- 
+- Sergi
+- Automounted für Convenience => Alles funktioniert einfach wenn man was applied.
+  - Ist low-privilege, sollte man aber wissen
+- Früher war das langlebig, mittlerweile rotiert das kubelet den Token
+  - Das sind projected 
+- Gefahr mit default: Kann sein, dass über die Zeit Rechte dazukommen 
+  - Misconfiguration
+-->
 
 ---
 layout: two-cols-title
@@ -473,9 +486,9 @@ columns: is-6
 
 ::left::
 
+- Best practice: No token should be mounted unless the app calls the API
 - ==One ServiceAccount== per application
 - Leave `default` without any rights
-- No token should be mounted unless the app calls the API
 - Give the token only the permissions the app needs
 - Short-lived tokens are still credentials
 
