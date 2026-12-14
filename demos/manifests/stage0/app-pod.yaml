@@ -1,0 +1,18 @@
+# Slide 10: a bare Pod in the default namespace. The deck says
+# wiesnly/reservierung:latest; the demo uses public nginx and installs curl
+# so the exec demos can use the slide commands verbatim.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reservierung
+  labels:
+    app: reservierung
+spec:
+  containers:
+  - name: reservierung
+    image: nginx:1.27-alpine
+    command: ["/bin/sh", "-c"]
+    args:
+    - apk add --no-cache curl >/dev/null 2>&1 || true; exec nginx -g 'daemon off;'
+    ports:
+    - containerPort: 80

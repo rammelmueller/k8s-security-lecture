@@ -1,0 +1,29 @@
+# Slide 38/39: curl clients in two namespaces. curlimages/curl keeps the
+# slide commands verbatim.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: reservierung
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    demo: app
+  containers:
+  - name: client
+    image: curlimages/curl:8.10.1
+    command: ["/bin/sh", "-c", "while true; do sleep 3600; done"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: zelte
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    demo: app
+  containers:
+  - name: client
+    image: curlimages/curl:8.10.1
+    command: ["/bin/sh", "-c", "while true; do sleep 3600; done"]

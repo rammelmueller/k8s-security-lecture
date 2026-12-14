@@ -1,0 +1,17 @@
+# Slide 39, click 2: reopen exactly one path. Policies are additive, so
+# deny-all stays and this adds an allow.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: from-reservierung
+  namespace: payment
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: reservierung
+    ports:
+    - port: 80

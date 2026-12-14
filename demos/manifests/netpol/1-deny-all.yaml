@@ -1,0 +1,9 @@
+# Slide 39, click 1: default-deny both directions for every pod in payment.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+  namespace: payment
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

@@ -57,11 +57,23 @@ A screenshot feature in Shopify Exchange fetched any URL on behalf of the user �
 ::note::
 [HackerOne #341876](https://hackerone.com/reports/341876) · $25,000 bounty · SCARLETEEL repeated the pattern in 2023
 
-<!-- 
+<!--
+Beginnen mit einem Beispiel 
+- Echter Vorfall, aber gemeldet über Bounty Programm
 
-- SSRF über Screenshot issue
-
- -->
+- Server Side Request Forgery (SSRF) über Screenshot issue
+  - Server führt Request aus den der Client nicht ausfürhen kann
+- In dem Fall: Gegen die Metadaten API
+  - Zu dem Zeitpunkt noch ungesichert weil ein alter Endpunkt (beta) noch verfügbar war
+  - Eigentlich nicht erreichbar
+- Metadata API liefert unter anderem kube-env, die die Credentials der Node enthält
+  - Verwendet um dem Cluster beizutreten 
+  - Aber auch Rechte des kubelets -> Cert und private key
+- API Server war aus Internet erreichbar
+  - Mit dem war list und describe Pods möglich
+  - Secret Name gelesen, dann das Secret gesehen
+- Mit dem SA Token -> Exec -> Shell im Container mit root in jedem container
+-->
 
 ---
 layout: default
@@ -75,6 +87,22 @@ class: k8s-map-slide
 ::note::
 Common frames: the 4C model (Cloud, Cluster, Container, Code) and the [cloud native security lifecycle](https://kubernetes.io/docs/concepts/security/cloud-native-security/) (Develop, Distribute, Deploy, Runtime).
 
+<!--
+Kubernetes ist ein großes Framework für distributed Computing 
+- Sehr viele Layers
+
+Könnte eigene  Vorlesung sein und man ist immer noch nicht fertig ->  Wir werden einige Aspekte davon machen, andere nur erwähnen oder einen kurzen Ausbick geben.
+
+- Wir berühren: API, Acess management, Networking, Runtime Security
+- OS / Host-Level ziemlich sicher auslassen.
+  - Fragen wie formiere ich einen Cluster? Wie kann ich das Netzwerk drum herum sichern?
+  - Welches OS oder Host-Level Maßnahmen wie readonly FS.
+  - Extremfall: Trusted Execution Enviroments.
+- Audit Logs, Registry, Multi Tenancy wenn Zeit ist, vermutlich nicht
+
+
+Auch wenn wir nicht das komplette Bild abdecken - genug um eine App live zu bringen. Kommt ja auch immer darauf an, was wir machen wollen.
+-->
 
 ---
 layout: default
@@ -89,9 +117,35 @@ layout: default
 </div>
 
 <!--
+Wichtige Fragen um zu entscheiden wie viel ich mich um Security kümmern muss - spoiler Alert: Man ist nie fertig.
 
-The same cluster can require different controls depending on context.
+Wo ist unser Cluster:
+- Managed Cloud
+  - Viel wird für uns schon gemacht
+- Self-managed in the Cloud
+  - Need to do a lot of low-level stuff ourselves (control plan, OS, updates, etcd encryption) - we own the k8s stuff, not only the workloads.
+  - Netzwerk segmentieren und absichern
+  - Extern erreichbar machen-> Load Balancer
+  - Cluster Formation, Token Exchange
+- On-prem: Wir müssen alles selbst machen
+  - Wir müssen alles selbst machen, auch sowas wie boot etc.
 
+
+Wer interagiert mit dem Cluster?
+- Nur ich selbst? Vieles egal, jedenfalls keine strikte Trennung bzw. RBAC nötig.
+  - Bestes Beispiel: Home Server
+- Verschiedene Teams mit verschiedenen Apps?
+  - Trennung zum Beispiel von Ressourcen
+  - Secrets sollten nicht von allen lesbar sein
+- Externe Tenants
+  - Wenn ich zum Beispiel PaaS machen
+  - Strikte Trennung, absolutelz zero Trust
+
+Welche Daten?
+- Gehts um eine Demo -> Egal
+- Kundendaten müssen sicher sein, aber hat auch Grenzen was man an Aufwand reinstecken kann
+- Regulierung
+  - Zum Beispiel öffentlicher Sektor hat starke Vorgaben was gehnt, was nicht etc.
 -->
 
 ---
@@ -1051,6 +1105,11 @@ spec:
 ::note::
 One entry point, encrypted up to the ingress controller.
 
+<!--
+- Pfad dangerous!
+  - Auch was, das man mit Admission Control lösen kann
+-->
+
 ---
 layout: default
 class: k8s-map-slide
@@ -1066,12 +1125,12 @@ class: k8s-map-slide
 ---
 layout: two-cols-title
 columns: is-6
-align: l-lt-lt
+align: l-lm-lt
 ---
 
 ::title::
 
-# A shell in reservierung
+# A shell in `reservierung`
 
 ::left::
 
@@ -1079,9 +1138,15 @@ align: l-lt-lt
 
 ::right::
 
+## Where to attack?
+- Up: from the pod to the node
+- Sideways: to other workloads
+- Out: to the API server and the cloud
+
+## Exec into the Pod
 ```bash
-kubectl exec -it -n reservierung \
-  deploy/reservierung -- sh
+kubectl apply -f demos/manifests/pod-reservierung.yaml
+kubectl exec -it -n reservierung pod/reservierung -- sh
 
 id                     # uid=0(root): up
 curl payment.payment   # answers: sideways
@@ -1089,12 +1154,7 @@ cat /var/run/secrets/kubernetes.io/serviceaccount/token
 curl 169.254.169.254   # cloud metadata: out
 ```
 
-- ==Up==: from the pod to the node
-- ==Sideways==: to other workloads
-- ==Out==: to the API server and the cloud
 
-::note::
-Oktoberfest Saturday, peak load: a dependency bug gives an attacker a shell. What next?
 
 ---
 layout: default
@@ -1105,18 +1165,20 @@ layout: default
 <IsolationStack />
 
 <div class="grid grid-cols-2 gap-x-10 isolation-levers">
+
 <div>
 
-- **Linux namespaces** hide, but root stays UID 0 on the node → `hostUsers: false`
-- **cgroups** only limit what you set → `resources.limits`
-- **Capabilities**: 14 granted by default → `drop: [ALL]`
+- **Linux namespaces** hide what a process sees (PIDs, net, mounts), not who it is: container root is UID 0 on the node → `hostUsers: false` adds a user namespace
+- **cgroups** limit CPU and memory, not permissions; without limits one pod can starve the node → set `resources.limits`
+- **Capabilities** split root's powers into pieces; runtimes grant ~14 by default → `drop: [ALL]`, add back only what the app needs
 
 </div>
+
 <div>
 
-- **seccomp**: Kubernetes default is *Unconfined* → `RuntimeDefault`
-- **AppArmor / SELinux**: profile comes from the node, keep it enabled
-- **Kernel**: patch nodes; sandboxes for untrusted code (Outlook)
+- **seccomp** filters which syscalls a process may make; Kubernetes defaults to *Unconfined* → set `seccompProfile` to `RuntimeDefault`
+- **AppArmor / SELinux** restrict which files and ports the process may use via a node profile → keep it enabled
+- **Kernel** is shared by every pod: one kernel bug crosses all layers → patch nodes; use gVisor/Kata for untrusted code
 
 </div>
 </div>
@@ -1127,17 +1189,44 @@ Container isolation is Linux isolation. The kernel is shared.
 <!--
 Storyline:
 
-1. Back to the attacker in reservierung. They have a shell. What actually stands between this process and the node?
-2. A container is not a box, it is an ordinary Linux process with a few kernel features switched on. Walk the boxes left to right:
-   - Linux namespaces: what the process sees (its own PIDs, network, filesystem). Not the Kubernetes namespaces from RBAC. They hide things but do not change who you are: root inside is UID 0 on the node, unless user namespaces remap it (hostUsers: false).
-   - cgroups: how much it may use. Without limits, one pod can starve the node, which is attractive on Oktoberfest Saturday.
-   - Capabilities: root's powers split into pieces. The runtime still hands out 14 by default, so drop ALL.
-   - seccomp: which syscalls are allowed. Kubernetes runs pods Unconfined unless you ask for RuntimeDefault.
-   - AppArmor / SELinux: which files and ports, enforced by the node's profile.
-3. Punchline (red bar): all of these are features of one kernel, shared by every pod on the node. A single kernel bug walks through every layer at once.
-4. So: make each layer as tight as possible, patch the nodes, and for truly untrusted code use a sandbox with its own kernel (gVisor, Kata; Outlook).
-5. Transition: the layers only help if a pod spec doesn't switch them off. That is the next slide: dangerous pod fields.
+Angenommen ein Angreifer hat eine shell in unserem Pod - was gibts hier für Mechanismen? 
+Ist der Container nicht ohnehin getrennt?
+- Ja und nein.
+- Container ist am Ende ein Prozess am Host - macht genau so Syscalls zum Kernel am Ende
+
+Aber, es gibt Mechanismen den einzuschränken:
+
+1. Linux Namespaces: Legt fest was der container sieht
+  - Welche Prozesse, welche sockets, welche mounts, welche netzwerk devices, IP, shared memory, ...
+  - Im wesentlichen legt die Container Runtime (bei k8s meistens containerd bzw. runc) den namespace an 
+  - Kann rechte vergeben und wegnehmen - sehen wir gleich
+2. Cgroups: 
+  - Welche Ressourcen kann der Prozess verwenden - also wie viel RAM und CPU. 
+  - Steuern wir über die RessourceLimits (nicht Requests, das ist für Scheduling)
+  - Wenn das nicht gesetzt ist können wir zum Beispiel andere Workloads auf der Node aushungen (noisy neihbor)
+3. Capabilities
+  - Erlauben was ein Prozess tun kann, aber feingranularer alls 
+  -  Statt all-or-nothing kann man einzelne Rechte an Prozesse vergeben
+    - CAP_NET_BIND_SERVICE -> Niedrige Ports Binden
+    - CAP_SYS_ADMIN -> quasi root
+4. Seccomp
+  - Secure computing
+  - Welche syscalls der Prozess machen darf
+  - Kann man zB mit `strace` anschauen
+  - Gibt Profile die vorgegeben sind, man kann aber auch selbst feingranulare Profile installieren
+5. AppArmor / SELinux
+  - Linux Security Module, beide sehr ähnlich (path vs. labels)
+  - Auch ein Profile das einem Prozess zugeordnert wird, der Prozess darf dan gewisse Sachen
+  - Zum Beispiel Files access oder Sockets verwenden
+  - Selbes für alle Capabilities
+  - Die Policies werden in den kernel geladen und vom Kernel enforced (LSM hook)
+  - Node muss richtig konfiguriert sein (LSM enabled, profile installiert)
+
+Viele Hebel die man stellen kann - wie gesagt, viele über Konfiguration. Es gibt ein paar gefährliche Hebel.
+
 -->
+
+
 
 ---
 layout: default
@@ -1150,12 +1239,42 @@ layout: default
 | `hostPath` | Mounts the node filesystem, including the container runtime socket |
 | `hostPID` | Sees and signals host processes |
 | `hostNetwork` | Bypasses NetworkPolicy and reaches the metadata API directly |
-| `hostIPC` | Shares the host IPC namespace |
 | `hostPort` | Exposes the pod on the node, past the ingress |
-| `privileged: true` | All capabilities, all devices, no seccomp — effectively root on the node |
+| `hostIPC` | Shares the host IPC namespace |
+| `privileged: true` | All Linux capabilities, all devices, no seccomp — effectively root on the node |
 
 ::note::
-BishopFox "Bad Pods" is a good catalogue for review exercises.
+Also applies to `initContainers` and `ephemeralContainers` · `capabilities.add: SYS_ADMIN` is privileged-lite (next slide).
+
+<!-- 
+
+Das sind nicht alle, aber klassische Escapes.
+
+- hostPath: Kann viele Files exposen die problematisch sind (Secrets, Sockets). Kann zum Beispiel privileged Container laufen lassen wenn man socket Zugriff hat.
+- hostPID: Man sieht die Prozess auf dem Host. Wenn man privileged ist, kann man die Proyesse steuern
+- hostNetwork: 
+  - Wie wenn man das bei Docker macht 
+  - man benutzt vor allem die selbe IP wie wie die Node
+  - Ports binden direkt, NetworkPolicies greifen nicht
+- hostPort: 
+  - Weniger dramatisch, aber Port auf Node nicht auf Container -> Auch am Ingress vorbei.
+  - Netpols klappen aber noch
+- hostIPC:
+  - Inter Process Communication
+  - Kann host Kommunikation zwischen den Prozessen lesen/schreiben
+  - Nicht root, aber Information Leak oder Veränderung
+- privileged: true
+  - Basically root, man kann im wesentlichen alles machen
+
+Warum gibts die überhaupt wenn die so gefährlich sind?
+- Pods von k8s selber brauchen Rechte um Dinge auf den Nodes zu machen
+- CNIs zum Beispiel konfigurieren das Host Network und bauen tunnels, virtuelle devices etc.
+
+Kubernetes macht keine Unterscheidung zwischen System oder user Workloads - man kann sich das aber selber einschränken.
+
+ -->
+
+
 
 ---
 layout: two-cols-title
@@ -1183,7 +1302,7 @@ securityContext:
 
 </div>
 
-- Set at pod level, override at container level
+- Set some defaults at pod level, override at container level
 - Root in the container is UID 0 on the node (without user namespaces)
 - `readOnlyRootFilesystem` needs an `emptyDir` or similar for writes
 - Drop `ALL`, then add back only what the app truly needs
@@ -1191,29 +1310,25 @@ securityContext:
 
 ::right::
 
+## Demo: same shell, hardened pod
+
 <div class="code-compact">
 
 ```bash
-# 1: nginx as usual: runs, as root
-kubectl run web --image=nginx
-kubectl exec web -- id
-# uid=0(root) gid=0(root)
+# 1: apply the hardened pod manifest
+kubectl apply -f demos/manifests/pod-hardening.yaml
+```
 
-# 2: same image, root not allowed
-kubectl run web-nonroot --image=nginx \
-  --overrides='{"spec":{"securityContext":
-    {"runAsNonRoot":true,"runAsUser":101}}}'
-kubectl get pod web-nonroot
-# STATUS: CrashLoopBackOff
-kubectl logs web-nonroot
-# [emerg] mkdir() "/var/cache/nginx/client_temp"
-#   failed (13: Permission denied)
+</div>
 
-# 3: an image built for it
-kubectl run web-ok \
-  --image=nginxinc/nginx-unprivileged \
-  --overrides='{"spec":{"securityContext":
-    {"runAsNonRoot":true}}}'
+<div class="code-compact">
+
+```bash
+# 2: same shell actions, now blocked
+kubectl exec -it hardened -- sh
+id                              # uid=1000, not root
+touch /pwned                    # Read-only file system
+grep CapEff /proc/self/status   # CapEff: 0000000000000000
 ```
 
 </div>
@@ -1226,7 +1341,7 @@ layout: two-cols-title
 columns: is-5
 align: l-lt-lt
 ---
-
+ 
 ::title::
 
 # Up: enforce it with admission
@@ -1259,6 +1374,9 @@ metadata:
 ::note::
 PSA is admission policy, built in. Roll out `warn` and `audit` before `enforce`.
 
+
+
+
 ---
 layout: two-cols-title
 columns: is-6
@@ -1278,8 +1396,8 @@ align: l-lt-lt
 - Selected for a direction: ==everything else is dropped==
 - Allow-only and additive (like RBAC)
 - Enforced by the ==CNI==: without support, the YAML is accepted and silently ignored
-- Mostly works on L3/L4 only, some CNIs have L7 support
-- Rules are namespaced
+- Mostly works on L3/L4 only, some CNIs have L7 support (Cilium)
+- Rules are namespaced (Cilium has `CiliumClusterwideNetworkPolicy`)
 - `hostNetwork` pods bypass it
 
 ::right::

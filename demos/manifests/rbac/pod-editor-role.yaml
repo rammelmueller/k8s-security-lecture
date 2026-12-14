@@ -1,0 +1,25 @@
+# Slide 26: a namespaced Role for the illustrative jane/team-reservierung
+# example. The live demo in the runbook uses the secret-reader ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-editor
+  namespace: reservierung
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["create", "get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-pods
+  namespace: reservierung
+subjects:
+- kind: Group
+  name: team-reservierung
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: pod-editor
+  apiGroup: rbac.authorization.k8s.io

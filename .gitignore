@@ -8,3 +8,7 @@ components.d.ts
 playwright-output/
 package-lock.json
 _tmp
+_input/
+infrastructure
+opencode.json
+lecture-k8s-security.pdf

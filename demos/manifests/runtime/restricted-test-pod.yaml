@@ -1,0 +1,12 @@
+# Slide 37: the pod that must be rejected by Pod Security Admission.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restricted-test
+  namespace: psa-demo
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.27-alpine
+    securityContext:
+      privileged: true

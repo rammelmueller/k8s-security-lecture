@@ -1,0 +1,25 @@
+# Slide 39, click 3: close reservierung's way out, but keep DNS and the
+# legitimate payment path. Without the DNS rule, names stop resolving.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress
+  namespace: reservierung
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - { port: 53, protocol: UDP }
+    - { port: 53, protocol: TCP }
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: payment

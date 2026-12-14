@@ -1,0 +1,40 @@
+# Stage 0b: the app moves into its own namespace as a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reservierung
+  namespace: reservierung
+  labels:
+    app: reservierung
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reservierung
+  template:
+    metadata:
+      labels:
+        app: reservierung
+    spec:
+      nodeSelector:
+        demo: app
+      containers:
+      - name: reservierung
+        image: nginx:1.27-alpine
+        command: ["/bin/sh", "-c"]
+        args:
+        - apk add --no-cache curl >/dev/null 2>&1 || true; exec nginx -g 'daemon off;'
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reservierung
+  namespace: reservierung
+spec:
+  selector:
+    app: reservierung
+  ports:
+  - port: 80
+    targetPort: 80

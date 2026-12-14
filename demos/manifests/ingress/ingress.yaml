@@ -1,0 +1,27 @@
+# Slide 31: the front door. HOST is replaced by the runbook with a nip.io
+# name such as wiesnly.203-0-113-10.nip.io. The rewrite annotation makes
+# /reservierung hit nginx's / (ingress-nginx specific).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wiesnly
+  namespace: reservierung
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts: [HOST]
+    secretName: wiesnly-tls
+  rules:
+  - host: HOST
+    http:
+      paths:
+      - path: /reservierung
+        pathType: Prefix
+        backend:
+          service:
+            name: reservierung
+            port:
+              number: 80

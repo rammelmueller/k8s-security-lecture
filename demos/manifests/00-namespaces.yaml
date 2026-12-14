@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: reservierung
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payment
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zelte

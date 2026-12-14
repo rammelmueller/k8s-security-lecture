@@ -1,0 +1,48 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wiesnly-images
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["UPDATE"]
+        resources: ["pods/ephemeralcontainers"]
+    namespaceSelector:
+      matchLabels:
+        wiesnly.de/managed: "true"
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+        c.image.matches('^ghcr[.]io/nginxinc/nginx-unprivileged@sha256:[0-9a-f]{64}$'))
+      message: >-
+        Image must be pinned by digest and come from the allowlist
+        (ghcr.io/nginxinc/nginx-unprivileged@sha256:...).
+    - expression: >-
+        !has(object.spec.initContainers) ||
+        object.spec.initContainers.all(c,
+        c.image.matches('^ghcr[.]io/nginxinc/nginx-unprivileged@sha256:[0-9a-f]{64}$'))
+      message: >-
+        Init image must be pinned by digest and come from the allowlist
+        (ghcr.io/nginxinc/nginx-unprivileged@sha256:...).
+    - expression: >-
+        !has(object.spec.ephemeralContainers) ||
+        object.spec.ephemeralContainers.all(c,
+        c.image.matches('^ghcr[.]io/nginxinc/nginx-unprivileged@sha256:[0-9a-f]{64}$'))
+      message: >-
+        Ephemeral image must be pinned by digest and come from the allowlist
+        (ghcr.io/nginxinc/nginx-unprivileged@sha256:...).
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wiesnly-images
+spec:
+  policyName: wiesnly-images
+  validationActions: [Deny]

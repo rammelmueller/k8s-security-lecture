@@ -1,0 +1,21 @@
+# Slide 12: a dedicated ServiceAccount with no auto-mounted token.
+# The Pod is renamed reservierung-hygiene so it does not collide with the
+# Stage 0 app Pod in the default namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reservierung
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reservierung-hygiene
+spec:
+  serviceAccountName: reservierung
+  automountServiceAccountToken: false
+  containers:
+  - name: reservierung
+    image: nginx:1.27-alpine
+    ports:
+    - containerPort: 80

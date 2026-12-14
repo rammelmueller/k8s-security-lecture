@@ -1,0 +1,19 @@
+# Slide 33: the unhardened app pod used for the shell demo. Namespace and
+# labels match the app so the NetworkPolicy demos select it later.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: insecure
+  namespace: secure-namespace
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    demo: app
+  containers:
+  - name: reservierung
+    image: nginx:1.27-alpine
+    command: ["/bin/sh", "-c"]
+    args:
+    - apk add --no-cache curl >/dev/null 2>&1 || true; exec nginx -g 'daemon off;'
+    ports:
+    - containerPort: 80

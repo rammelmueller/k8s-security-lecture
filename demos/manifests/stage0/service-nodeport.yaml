@@ -1,0 +1,13 @@
+# Slide 13: NodePort opens 30080 on every node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: reservierung
+spec:
+  type: NodePort
+  selector:
+    app: reservierung
+  ports:
+  - port: 80
+    targetPort: 80
+    nodePort: 30080

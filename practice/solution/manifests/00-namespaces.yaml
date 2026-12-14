@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: reservierung
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    wiesnly.de/managed: "true"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wiesnly-quota
+  namespace: reservierung
+spec:
+  hard:
+    requests.cpu: "500m"
+    requests.memory: 256Mi
+    limits.cpu: "1"
+    limits.memory: 512Mi
+    pods: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wiesnly-defaults
+  namespace: reservierung
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 100m
+        memory: 128Mi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "500m"
+        memory: 256Mi
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payment
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    wiesnly.de/managed: "true"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wiesnly-quota
+  namespace: payment
+spec:
+  hard:
+    requests.cpu: "500m"
+    requests.memory: 256Mi
+    limits.cpu: "1"
+    limits.memory: 512Mi
+    pods: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wiesnly-defaults
+  namespace: payment
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 100m
+        memory: 128Mi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "500m"
+        memory: 256Mi
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zelte
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    wiesnly.de/managed: "true"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: wiesnly-quota
+  namespace: zelte
+spec:
+  hard:
+    requests.cpu: "500m"
+    requests.memory: 256Mi
+    limits.cpu: "1"
+    limits.memory: 512Mi
+    pods: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wiesnly-defaults
+  namespace: zelte
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 100m
+        memory: 128Mi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "500m"
+        memory: 256Mi
