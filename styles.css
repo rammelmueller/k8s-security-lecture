@@ -188,6 +188,17 @@
   color: var(--deck-danger);
 }
 
+.slidev-layout .takeaway.ok {
+  padding: 0.7rem 1rem;
+  border-left-color: var(--deck-ok);
+  border-radius: 0 0.3em 0.3em 0;
+  background: color-mix(in srgb, var(--deck-ok) 8%, transparent);
+}
+
+.slidev-layout .takeaway.ok strong {
+  color: var(--deck-ok);
+}
+
 /* Inline markers for the read and write path of an API request. */
 /* Same shape as the theme's ==mark==, tinted with the path colour. */
 .slidev-layout .path-read,
@@ -454,6 +465,12 @@
 
 .slidev-layout .blast-radius {
   transform: translateY(-1.5rem);
+}
+
+.slidev-layout.cert-slide .left-col,
+.cert-slide .two-cols-header .left-col,
+.two-cols-header.cert-slide .left-col {
+  margin-right: 3.5rem;
 }
 
 /* Stacked tool comparison cards (e.g. policy engines). */

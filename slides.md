@@ -189,7 +189,7 @@ align: l-lm-lt
 
 - `kubectl` and a kubeconfig file
 - Setup hands out `admin.conf` with a client certificate
-- That certificate is ==cluster-admin==: root for the whole cluster
+- That certificate is <span class="mark-danger">cluster-admin: root</span> for the whole cluster
 
 ::note::
 "It works on my cluster!" — one developer, `kind create cluster`, everything trusted.
@@ -238,6 +238,7 @@ kubectl apply -f app.yaml
 ---
 layout: two-cols-title
 columns: is-6
+class: cert-slide
 ---
 
 ::title::
@@ -246,60 +247,104 @@ columns: is-6
 
 ::left::
 
-## Structure
-
-- `clusters`: server URL and CA
-- `users`: credentials
-- `contexts`: cluster + user + namespace
-- Client certificates: CN = username, O = groups
-- The API server trusts what the certificate says
-
-::right::
-
-## Pitfalls
-
-- ==No revocation==: a leaked cert stays valid until expiry or CA rotation
-- kubeadm certificates are valid for one year
-- `system:masters` ==bypasses RBAC completely==
-- Since kubeadm 1.29: `admin.conf` → group `kubeadm:cluster-admins`
-- Break-glass only: `super-admin.conf` → `system:masters`
-- In practice, everyone gets a copy
-
-::note::
-No user objects. No password database. Just signed claims.
-
----
-layout: two-cols-title
-columns: is-6
----
-
-::title::
-
-# Demo: who am I?
-
-::left::
-
-```bash
-kubectl config view --minify
-
-kubectl config view --raw --minify \
-  -o jsonpath='{..client-certificate-data}' \
-  | base64 -d | openssl x509 -noout -subject -enddate
-
-kubectl auth whoami
-kubectl auth can-i --list
+```yaml
+apiVersion: v1
+kind: Config
+clusters:
+- name: kind-kind
+  cluster:
+    server: https://127.0.0.1:6443
+    certificate-authority-data: LS0t...
+users:
+- name: kubernetes-admin
+  user:
+    client-certificate-data: LS0t...
+    client-key-data: LS0t...
+contexts:
+- name: kind-kind
+  context:
+    cluster: kind-kind
+    user: kubernetes-admin
+    namespace: default
+current-context: kind-kind
 ```
 
 ::right::
 
-- `view` hides the keys, `--raw` shows them
-- The certificate subject is the identity: `CN` = user, `O` = group
-- `notAfter`: valid for a year, no way to revoke it earlier
-- `whoami` asks the API server who it thinks you are
-- `can-i --list`: everything, everywhere
+<CertificateAnatomy />
+
+## Demo: who am I?
+
+```bash
+kubectl config view --minify     # hides keys; --raw shows them
+kubectl config view --raw --minify \
+  -o jsonpath='{..client-certificate-data}' \
+  | base64 -d | openssl x509 -noout -subject -enddate
+kubectl auth whoami              # how the API server sees you
+kubectl auth can-i --list        # everything, everywhere
+```
 
 ::note::
-"This is who I am" and "this is what I can do" are the two questions to ask first.
+No user objects. No password database. Just signed claims.
+
+<!-- 
+Kubeconfig enthält in dem Fall unsere credentials - Secret!
+- Nicht ins Git
+
+Was passiert damit?
+- Basically mutual TLS
+- Wir rufen den Server an, der zeig sein Zertifikat, wir verifizieren
+- Wir schicken unser Cert -> Ist das cluster CA und noch gültig? OK
+
+X509 Certtificate
+- Kennen wir von TLS - verknüpft einen public Key mit einer Identität
+- Einige Felder drinnen: 
+  - Issuer, Gültigkeit, 
+  - Subject -> Da steht CN und O (Organization)
+  - Public Key
+  - Signature, so dass nix verändert werden kann
+
+Demo 1
+
+Wichtig: Zertifikat selbst authorisiert nicht - das macht der nächste Schritt basierend auf dne Gruppen die im Zertifikat stehen.
+- In dem Fall nicht mal das `system: masters` ist einfach direkt vorbei an RBAC, darf alles.
+
+Demo2
+
+ -->
+
+---
+layout: default
+---
+
+# Client certificate pitfalls
+
+- ==No revocation==: a leaked cert stays valid until expiry or CA rotation
+- kubeadm certificates are valid for one year
+- `system:masters` bypasses RBAC completely
+- Since kubeadm 1.29: `admin.conf` → group `kubeadm:cluster-admins`
+  - Break-glass only: `super-admin.conf` → `system:masters`
+- In practice, often everyone gets a copy
+  - ==Catch it early== or it will spread (or you'll need a new cluster)
+
+<div class="takeaway ok">
+
+**Prefer other solutions:** 
+- **OIDC/SSO** for humans (IdP, MFA, offboarding)
+- **short-lived ServiceAccount tokens / workload identity** for workloads 
+- managed access via **EKS access entries, AKS + Entra ID, GKE identities**.
+
+</div>
+
+<!-- 
+
+Kube API Server kontrolliert nicht ob das Zertifikat invalidiert wurde - gilt immer so lange wie angegeben.
+- Das alleine schon ein Grund die nicht rauszugeben
+- Schwierig wieder einzufangen wenn die mal raus sind. Um zu tauschen müssen wir die CA rotieren - das hat aber Einfluss auf alles was im Cluster passiert. Einzeln geht nicht.
+- Gilt ein Jahr (CA sogar 10)
+
+ -->
+
 
 ---
 layout: two-cols-title
